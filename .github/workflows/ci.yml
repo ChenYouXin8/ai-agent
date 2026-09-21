@@ -23,7 +23,9 @@ jobs:
       - name: Run offline unit tests
         run: |
           chmod +x mvnw
-          ./mvnw -q -Dtest=FileBasedChatMemoryTest,FileOperationToolTest,TaskRepositoryTest,TaskQuotaServiceTest,TaskQueueServiceTest,TaskMetricsServiceTest,ArtifactServiceTest,ArtifactAccessServiceTest,AgentRolePromptServiceTest,RequestIdentityServiceTest,TaskMemoryTenantIsolationTest,TaskScopeServiceTest,TaskApprovalPolicyServiceTest,TaskApprovalServiceTest,TaskManagerTest,TaskQueueWorkerTest,RedisDistributedLockServiceTest test
+          # ChenManusTest 是真实调用 qwen-max 的集成测试（依赖本地 API Key 与外网），CI 环境不具备，显式排除；
+          # 其余测试全部离线可跑，用排除写法而非枚举类名，新增测试类会自动纳入 CI，避免删类后列表失效。
+          ./mvnw -q test -Dtest='!ChenManusTest'
 
   frontend:
     runs-on: ubuntu-latest
