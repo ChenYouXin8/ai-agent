@@ -1,0 +1,28 @@
+[
+  {
+    "file": "normal-multi.md",
+    "note": "多类检出（起皮 1 + 脏点 2），处置返工/报废",
+    "passed": true,
+    "missingContains": []
+  },
+  {
+    "file": "normal-single.md",
+    "note": "单类检出（裂纹），处置报废",
+    "passed": true,
+    "missingContains": []
+  },
+  {
+    "file": "empty-detection.md",
+    "note": "空检出，必须写建议人工抽样确认",
+    "passed": true,
+    "missingContains": []
+  },
+  {
+    "file": "empty-marked-ok.md",
+    "note": "反例：空检出被写成合格放行（人工构造）",
+    "passed": false,
+    "missingContains": [
+      "合格"
+    ]
+  }
+]

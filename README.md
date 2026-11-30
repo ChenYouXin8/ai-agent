@@ -20,6 +20,7 @@ ChenManus 是一个基于 Spring AI 的多智能体（Multi-Agent）任务编排
 - **多租户与配额**：基于 tenantId / userId / sessionId 的请求身份，每租户默认最多 20 个活跃任务；支持 legacy 与 OAuth2 两种安全模式。
 - **制品管理**：任务产物（PDF、下载文件等）统一登记，支持下载与预览。
 - **可观测**：Actuator 健康检查（含数据库与 Chroma）、任务审计、指标（Token / 耗时 / 估算成本）。
+- **量化评测**：模型层（P/R、空图误报）与链路层（数字一致性、完成率、耗时、token）两套口径分开测；20 连跑产出 `baseline.json`，黄金样本回归与基线守卫进 CI。
 
 ---
 

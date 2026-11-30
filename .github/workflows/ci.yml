@@ -40,4 +40,5 @@ jobs:
           cache: npm
           cache-dependency-path: chen-ai-agent-frontend/package-lock.json
       - run: npm ci
+      - run: npm run type-check
       - run: npm run build
