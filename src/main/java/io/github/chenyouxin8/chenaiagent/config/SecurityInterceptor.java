@@ -31,11 +31,7 @@ public class SecurityInterceptor implements HandlerInterceptor {
         if ("oauth2".equalsIgnoreCase(securityMode)) return true;
 
         String path = request.getRequestURI();
-        if (path.startsWith("/api/swagger") ||
-            path.startsWith("/api/v3/api-docs") ||
-            path.startsWith("/api/webjars") ||
-            path.startsWith("/api/error") ||
-            "OPTIONS".equalsIgnoreCase(request.getMethod())) {
+        if (isPublicPath(path) || "OPTIONS".equalsIgnoreCase(request.getMethod())) {
             return true;
         }
 
@@ -56,6 +52,20 @@ public class SecurityInterceptor implements HandlerInterceptor {
             return false;
         }
         return true;
+    }
+
+    /**
+     * 文档与错误页放行。
+     *
+     * <p>请求 URI 可能带也可能不带 context-path（取决于容器实现与调用方式），这里统一剥掉
+     * 一层 {@code /api} 再判断，避免因部署前缀变化导致「该拦的没拦 / 该放的被拦」。
+     */
+    private static boolean isPublicPath(String path) {
+        String normalized = path.startsWith("/api/") ? path.substring(4) : path;
+        return normalized.startsWith("/swagger")
+                || normalized.startsWith("/v3/api-docs")
+                || normalized.startsWith("/webjars")
+                || normalized.startsWith("/error");
     }
 
     private void writeUnauthorized(HttpServletResponse response, String message) throws Exception {

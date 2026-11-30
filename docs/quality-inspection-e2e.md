@@ -106,12 +106,12 @@ Redis(6379) 没起不影响：分布式锁 fail-closed，单机模式走本地�
 
 ### 换模型（OpenAI 兼容网关）
 
-模型只由 `application-local.yml` 的三个字段决定，代码不动：
+模型只由项目根目录的 `.env` 决定（该文件已 gitignore，应用通过 `spring.config.import` 自动读取），代码与 yml 都不动：
 
-```yaml
-spring.ai.openai.base-url: https://<网关域名>/v1
-spring.ai.openai.api-key:  <key>
-spring.ai.openai.chat.options.model: <模型名>
+```dotenv
+AI_BASE_URL=https://<网关域名>/v1
+AI_MODEL=<模型名>
+AI_API_KEY=<key>
 ```
 
 **两个必须知道的坑**
