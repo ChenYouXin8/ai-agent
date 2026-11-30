@@ -39,8 +39,14 @@ function escapeHtml(text: string) {
 function renderMarkdown(text?: string) {
   if (!text)
     return ''
-  // 卡片标题已经写了「质检报告」，报告正文再顶一个同名 H1 会重复，去掉首行标题
-  const cleaned = text.replace(/^\s*#\s+[^\n]*\n/, '')
+  // 卡片标题已经写了「质检报告」，报告正文再顶一个同名标题会重复，去掉首行的报告标题
+  // （模型可能写成 "# 质检报告" 或 "## 工业铝型材表面质检报告"，两者都命中）
+  const cleaned = text
+    .replace(/^\s*#{1,3}\s*[^\n]*质检报告[^\n]*\n/, '')
+    // 报告里的图片引用指向服务器本地路径，浏览器加载不了；原图已在上方展示，直接去掉
+    .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
+    // 去掉因此变空的「图片:」条目，避免留下一个只有冒号的项目符号
+    .replace(/^[-*]\s*\*{0,2}图片\*{0,2}\s*[:：]\s*$/gm, '')
   try {
     return md.render(cleaned)
   }
