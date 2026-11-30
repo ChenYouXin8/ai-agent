@@ -1,0 +1,124 @@
+# 工业质检 Agent 链路联调报告
+
+> 项目：chen-ai-agent（Spring Boot 4 + Spring AI 2.0）
+> 场景：铝型材表面缺陷质检（YOLOv11n 六类）
+> 时间：2026-11-29
+> 结论：端到端跑通，任务状态 `COMPLETED`，验收通过
+
+---
+
+## 1. 改造后的链路
+
+```
+POST /api/quality/inspect
+        │  {imagePath, batchNo, reviewThreshold}
+        ▼
+QualityInspectionController           ← 新增：把一张图翻译成一次受约束的质检任务
+        │  预置固定 2 步 DAG（跳过 LLM 规划）
+        ▼
+TaskManager / TaskRuntimeService      ← 复用：调度、并发、审批、恢复、死锁、审计（未改）
+        │
+        ├─ Step 1  INSPECTOR  调 detectDefects → 汇总六类 → 出 Markdown 报告
+        │           │
+        │           ▼  HTTP
+        │      DefectDetectionTool → http://127.0.0.1:8010/predict
+        │           │  {status, total, defects[], summary}
+        │           ▼  三态：ok 有检出 / ok 空检出 / error
+        │      defect_service.py（毕设侧新增 serving/，复用 app.core.detector.Detector）
+        │
+        └─ Step 2  人工复核确认（approvalStatus=PENDING，依赖 Step 1）
+                   → 任务挂起 WAITING_USER，人工 approve 后才继续
+                        │
+                        ▼
+              QualityReportValidator（新增）确定性验收 → COMPLETED
+```
+
+**改造原则**：只加外壳，`TaskRuntimeService` 的调度 / 重试 / 审批 / 死信 / 锁 一行没动。
+
+---
+
+## 2. 契约（三态，防 Agent 死循环的关键）
+
+| 场景 | status | 关键字段 | Agent 行为 |
+|---|---|---|---|
+| 检出缺陷 | `ok` | `total>0`、`defects[]`、`summary{}` | 正常出报告 |
+| 未检出 | `ok` | `total=0`、`defects=[]` | 判「未检出」为**正常结果**，不重试、不补写 |
+| 检测失败 | `error` | `reason`、`detail` | 停止判定，写明失败原因，禁止编造 |
+
+空检出必须是 `ok` 而不是 `error`，否则 Agent 会把「这张图没缺陷」当成工具故障反复重试。
+
+---
+
+## 3. 实测记录（本机，GPU device=0）
+
+| # | 图片 | 工具返回 | 报告关键数字 | 审批 | 终态 | 耗时 |
+|---|---|---|---|---|---|---|
+| 1 | img1076 | 碰凹 0.5176 + 起皮 0.3902 | total 2；最高 0.5176 | 触发（低于 0.60） | 首版 FAILED（Reviewer 漂移） | 149s |
+| 2 | img1076 | 同上 | 同上 | 触发 | FAILED（缺裂纹类别统计） | 62s |
+| 3 | img1076 | 同上 | 六类齐全，最高 0.5176 | 触发 | FAILED（Reviewer 追加新要求） | 61s |
+| 4 | img1085 | 裂纹 0.8368 | total 1；裂纹 0.8368 | 触发（裂纹必审） | **COMPLETED** | 30.9s |
+
+第 4 次完整数据（`task_706e24bb11e2`）：
+
+- 模型调用 2 次，输入 8468 tokens，输出 749 tokens，总耗时 30.9s
+- Step 1 报告：六类逐类列出（未检出写 0），`检出总数 1`，`裂纹 0.8368`
+- 审批：`WAITING_USER` → `POST /approve` → `QUEUED` → `RUNNING`
+- Step 2：写明「人工复核：已批准」，处置建议「报废」
+- 验收：`{"passed":true,"feedback":"质检报告通过字段校验：6 类齐全、含总数与置信度、含处置建议"}`
+
+**报告内的检测数字与 Python 服务返回逐位一致**（0.8368），说明数字是工具透传，没有被 LLM 二次生成。
+
+---
+
+## 4. 联调中暴露并修掉的 4 个问题
+
+| 现象 | 根因 | 修法 |
+|---|---|---|
+| 第一次 POST 直接 500 | `record` 里 `double reviewThreshold` 是基本类型，请求不传该字段时 Jackson 3 报 `Cannot map null into double` | 改 `Double` 包装类型 + 判空 |
+| 第二次 500，message「Format specifier `%.2f`」 | 改 prompt 时新增了一个 `%.2f` 占位符，`formatted()` 实参没跟着加 | 补齐第五个实参 |
+| 5 步 DAG 全部输出「任务已…完成」 | Planner 现编 5 步 + 每步都收到完整原始任务 → 每步都想把整件事做完，并在 Step 1 就 `doTerminate` | 质检改为**预置固定 2 步**，跳过 LLM 规划；prompt 明确禁 `doTerminate` |
+| 同一份报告三次验收结论都不同（缺裂纹 → 缺处置依据 → 报告不该含复核步） | `TaskReviewerService` 是纯 LLM 验收，每次调用标准漂移，越验越严 | 新增 `QualityReportValidator`，质检场景走**规则校验**（六类齐全 / 含总数 / 含置信度 / 含处置建议），同一份报告永远同一结论 |
+| 空检出报告写「检出总数 0」，容易被读成「这批合格」，实际 img1006 有 2 个碰凹 GT 未检出 | 工具如实返回空，但措辞把「没看到」说成了「没问题」，线上一漏检就是批量事故 | prompt + 验器同时约束：空检出只能写「未检出缺陷，建议人工抽样确认」，整份报告禁止出现「合格 / 放行」；验器加两条硬校验（缺人工确认 / 出现合格均判失败） |
+
+第 4 条是这次最有价值的一处改动：**LLM 自由验收在工业场景不可用**，因为它是不可复现的。质检的验收标准本来就是确定的，应该用规则而不是让模型自由发挥。
+
+---
+
+## 5. 启动依赖（换机器复现必看）
+
+三个进程必须都在：
+
+```cmd
+:: 1) 检测服务（必须用毕设 venv 的 python，系统 python 没装 ultralytics）
+cd D:\projectt\Aluminum_Defect_YOLOv11
+serving\start_service.cmd                 :: 监听 8010，首次 CUDA 预热约 33s
+
+:: 2) Chroma（Spring AI 的 vectorStore bean 连不上会直接启动失败）
+chroma run --path D:\projectt\chen-ai-agent\data\chroma --port 8000 --host 0.0.0.0
+
+:: 3) 应用（8123，context-path=/api）
+D:\projectt\chen-ai-agent\start-local.cmd
+```
+
+**踩坑**：`chroma run` 默认 `--host localhost`，新版只监听 IPv6，Spring AI 配的是 `127.0.0.1:8000`，会 `Connection refused` 导致整个应用起不来。必须显式 `--host 0.0.0.0`。
+
+Redis(6379) 没起不影响：分布式锁 fail-closed，单机模式走本地队列。
+
+---
+
+## 6. 当前限制（写简历前必须知道）
+
+1. **单图、同步、无前端**：只有 HTTP 接口，没有上传页；批量检测未做。
+2. **无评测集**：成功率 / 平均耗时 / 单张成本都还没有统计口径，现在只有 4 条散点记录。
+3. **审批是必经的**：每次质检都要人工点一次 approve，演示时是卖点，产线上是成本。
+4. **Chroma 是硬依赖**：`TaskMemoryService` 构造注入 `vectorStore`，没有它应用起不来（记忆降级逻辑只处理运行期异常，不处理 bean 创建失败）。
+5. **GPU 首次加载慢**：预热 33s，冷启动体验差，需要改成长驻进程或延迟预热。
+
+---
+
+## 7. 下一步（按性价比排序）
+
+1. 建 20–25 张带标注的评测集，跑 20 次连跑，出三张表：类别召回、平均耗时、单张 token 成本 —— 这是简历上唯一能写的「量化结果」。
+2. 把审批从「每次必审」改为「裂纹或低置信度才审」，控制器侧读取 Step 1 输出判定。
+3. 补一个上传页（一个 file input + 一个结果表格即可），让演示不依赖 curl。
+4. README 补质检用法与上面的启动依赖。

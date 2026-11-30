@@ -15,7 +15,7 @@ public class ToolRegistration {
     private String searchApiKey;
 
     @Bean
-    public ToolCallback[] allTools() {
+    public ToolCallback[] allTools(DefectDetectionTool defectDetectionTool) {
         FileOperationTool fileOperationTool = new FileOperationTool();
         WebSearchTool webSearchTool = new WebSearchTool(searchApiKey);
         WebScrapingTool webScrapingTool = new WebScrapingTool();
@@ -30,7 +30,8 @@ public class ToolRegistration {
                 resourceDownloadTool,
                 terminalOperationTool,
                 terminateTool,
-                pdfGenerationTool
+                pdfGenerationTool,
+                defectDetectionTool
         );
     }
 
@@ -38,7 +39,7 @@ public class ToolRegistration {
      * 提供 ToolCallbackProvider bean，供 MCP 风格工具注入使用
      */
     @Bean
-    public ToolCallbackProvider toolCallbackProvider() {
+    public ToolCallbackProvider toolCallbackProvider(DefectDetectionTool defectDetectionTool) {
         return MethodToolCallbackProvider.builder()
                 .toolObjects(
                         new FileOperationTool(),
@@ -47,7 +48,8 @@ public class ToolRegistration {
                         new ResourceDownloadTool(),
                         new TerminalOperationTool(),
                         new PDFGenerationTool(),
-                        new TerminateTool()
+                        new TerminateTool(),
+                        defectDetectionTool
                 )
                 .build();
     }

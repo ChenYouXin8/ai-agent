@@ -28,6 +28,10 @@ run.log
 startup.log
 chat_response.json
 
+# 本地启动/调试的进程输出（cmd 重定向产物，如 run7.out、new_start3.err、chroma.out）
+*.out
+*.err
+
 
 HELP.md
 target/

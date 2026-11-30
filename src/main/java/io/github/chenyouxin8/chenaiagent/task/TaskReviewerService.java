@@ -20,6 +20,7 @@ public class TaskReviewerService {
 
     private final ChatClient chatClient;
     private final TaskMetricsService metricsService;
+    private final QualityReportValidator qualityReportValidator = new QualityReportValidator();
 
     public TaskReviewerService(ChatModel chatModel, TaskMetricsService metricsService) {
         this.chatClient = ChatClient.builder(chatModel).build();
@@ -27,6 +28,10 @@ public class TaskReviewerService {
     }
 
     public ReviewDecision review(ChenTask task) {
+        // 质检场景走确定性字段校验：验收标准固定，避免 LLM Reviewer 每次给出不同的缺失项
+        if (qualityReportValidator.supports(task)) {
+            return qualityReportValidator.validate(task);
+        }
         String outputs = task.getSteps().stream()
                 .filter(step -> step.getOutput() != null && !step.getOutput().isBlank())
                 .map(step -> "步骤 " + step.getSequence() + " - " + step.getTitle() + ":\n" + truncate(step.getOutput(), 3500))

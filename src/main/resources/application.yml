@@ -101,6 +101,9 @@ chenmanus:
     redis-enabled: ${CHENMANUS_REDIS_ENABLED:false}
   runtime:
     max-parallel-steps: ${CHENMANUS_MAX_PARALLEL_STEPS:4}
+  defect:
+    # 工业质检：外部 YOLOv11n 检测服务地址（Aluminum_Defect_YOLOv11/serving/defect_service.py）
+    service-url: ${DEFECT_SERVICE_URL:http://127.0.0.1:8010}
   quota:
     max-active-tasks-per-tenant: ${CHENMANUS_MAX_ACTIVE_TASKS_PER_TENANT:20}
   metrics:

@@ -5,5 +5,6 @@ public enum AgentRole {
     ANALYST,
     CODER,
     WRITER,
+    INSPECTOR,
     GENERAL
 }
