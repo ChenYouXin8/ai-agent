@@ -10,23 +10,30 @@ import java.util.List;
 import java.util.regex.Pattern;
 
 /**
- * 终端命令执行工具（安全版）
+ * 终端命令执行工具。
  *
- * 白名单策略：只允许执行预定义的、安全的命令。
- * 所有命令经过以下检查：
- * 1. 命令必须在白名单中
- * 2. 禁止使用 && || | ; & 等 Shell 连接符
- * 3. 禁止重定向 > < 和管道 |
- * 4. 每条命令有 30 秒超时
+ * <p><b>默认关闭</b>（{@code chenmanus.tools.terminal.enabled=false}）。原因：Agent 的入参来自
+ * LLM，而 LLM 上下文可能被用户输入或被投毒的网页内容污染；只要「能写文件」+「能执行解释器」
+ * 同时存在，就构成 prompt injection → RCE 的完整链路。关闭时该工具不会被注册给模型。
  *
- * 允许的命令：
- * - Windows 系统命令：ipconfig, dir, ping, tracert, nslookup, netstat, systeminfo, tasklist, hostname
- * - 编译运行：javac, java, mvn, gradle, npm, node, python, python3
- * - Git：git status, git log, git branch, git diff, git pull, git push
- * - 文件操作：type（类似 cat），del, copy, move
- * - 网络：curl, wget
+ * <p>开启后仍有三层限制：
+ * <ol>
+ *   <li>只读诊断类白名单（见 {@link #ALLOWED_COMMANDS}），不含解释器、下载器与写操作</li>
+ *   <li>禁止 {@code & | ; ` < > $ ( ) [ ] { } \ " '} 等连接符与重定向</li>
+ *   <li>单条命令 30 秒超时</li>
+ * </ol>
  */
 public class TerminalOperationTool {
+
+    private final boolean enabled;
+
+    public TerminalOperationTool() {
+        this(false);
+    }
+
+    public TerminalOperationTool(boolean enabled) {
+        this.enabled = enabled;
+    }
 
     /**
      * 预编译正则，禁止连接符/重定向
@@ -36,11 +43,21 @@ public class TerminalOperationTool {
     );
 
     /**
-     * 命令白名单（命令名 -> 允许的参数正则）
+     * 命令白名单（命令名 -> 允许的参数正则）。
+     *
+     * <p>只保留**只读诊断类**命令。以下命令已从白名单移除，原因是它们与「写文件」组合后
+     * 等价于远程代码执行，或被用于外带数据：
+     * <ul>
+     *   <li>{@code python / python3 / node / java / javac / mvn / npm}：解释器与构建工具，
+     *       先写一个脚本再执行即可绕过所有参数校验</li>
+     *   <li>{@code curl}：可访问任意地址（SSRF）并把响应外带</li>
+     *   <li>{@code type}：可读取工作目录下的任意文件（例如 .env）</li>
+     *   <li>{@code git pull/push/clone/fetch/stash}：可拉取外部代码或把本地内容推送出去</li>
+     * </ul>
      */
     @SuppressWarnings("deprecation")
     private static final List<CommandRule> ALLOWED_COMMANDS = List.of(
-            // === Windows 系统命令 ===
+            // === 只读诊断 ===
             new CommandRule("ipconfig", Pattern.compile("^(/all|/release|/renew|/flushdns)?\\s*$")),
             new CommandRule("dir", Pattern.compile("^[^\"/:*?<>|]+(\\s+/[a-z]+)?\\s*$")),
             new CommandRule("ping", Pattern.compile("^[-:\\\\w.]+\\s+(-n\\s+\\d+\\s+)?(-w\\s+\\d+\\s+)?$")),
@@ -49,25 +66,10 @@ public class TerminalOperationTool {
             new CommandRule("netstat", Pattern.compile("^(-an|-ao|-ano|-r)?\\s*$")),
             new CommandRule("systeminfo", Pattern.compile("^\\s*$")),
             new CommandRule("tasklist", Pattern.compile("^(/fi\\s+\"[^\"]*\")?\\s*$")),
+            new CommandRule("hostname", Pattern.compile("^\\s*$")),
 
-            // === 编译/运行 ===
-            new CommandRule("javac", Pattern.compile("^[^\"*/:?<>|\\\\]+\\.java\\s*$")),
-            new CommandRule("java", Pattern.compile("^[-:\\\\w.]+\\s*$")),
-            new CommandRule("mvn", Pattern.compile("^(compile|test|package|clean|verify)(-D[\\\\w=.]+)*\\s*$")),
-            new CommandRule("npm", Pattern.compile("^(install|run\\s+(dev|build|start|test)|list)(-[\\\\w]+)*\\s*$")),
-            new CommandRule("node", Pattern.compile("^[-:\\\\w/.]+\\.js\\s*$")),
-            new CommandRule("python", Pattern.compile("^[-:\\\\w/.]+\\.py\\s*$")),
-            new CommandRule("python3", Pattern.compile("^[-:\\\\w/.]+\\.py\\s*$")),
-
-            // === Git ===
-            new CommandRule("git", Pattern.compile("^(status|log|branch|diff|pull|push|clone|fetch|stash)(-v)?\\s*$")),
-
-            // === 文件操作 ===
-            new CommandRule("type", Pattern.compile("^[^\"/:*?<>|\\\\]+\\.\\w+\\s*$")),
-            new CommandRule("curl", Pattern.compile("^(-[\\\\w]+)\\s+(https?://[-:\\\\w./=?&#]+)\\s*$")),
-
-            // === hostname ===
-            new CommandRule("hostname", Pattern.compile("^\\s*$"))
+            // === Git 只读 ===
+            new CommandRule("git", Pattern.compile("^(status|log|branch|diff)(-v)?\\s*$"))
     );
 
     private record CommandRule(String name, Pattern argsPattern) {}
@@ -77,6 +79,9 @@ public class TerminalOperationTool {
             @ToolParam(description = "Command to execute (must be in whitelist)") String command) {
 
         // 0. 基础合法性检查
+        if (!enabled) {
+            return "Error: 终端工具已禁用（chenmanus.tools.terminal.enabled=false），无法执行任何命令";
+        }
         if (command == null || command.isBlank()) {
             return "Error: Command cannot be empty";
         }

@@ -8,31 +8,28 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
+import java.util.ArrayList;
+import java.util.List;
+
+/**
+ * 工具注册。
+ *
+ * <p>终端执行工具默认不注册（{@code chenmanus.tools.terminal.enabled=false}）：
+ * 它是 prompt injection → RCE 的主要入口，只有明确开启时才暴露给模型。
+ * 关闭时模型在工具列表里看不到它，也就不存在「被诱导调用」的可能。
+ */
 @Configuration
 public class ToolRegistration {
 
     @Value("${search-api.api-key}")
     private String searchApiKey;
 
+    @Value("${chenmanus.tools.terminal.enabled:false}")
+    private boolean terminalToolEnabled;
+
     @Bean
     public ToolCallback[] allTools(DefectDetectionTool defectDetectionTool) {
-        FileOperationTool fileOperationTool = new FileOperationTool();
-        WebSearchTool webSearchTool = new WebSearchTool(searchApiKey);
-        WebScrapingTool webScrapingTool = new WebScrapingTool();
-        ResourceDownloadTool resourceDownloadTool = new ResourceDownloadTool();
-        TerminalOperationTool terminalOperationTool = new TerminalOperationTool();
-        PDFGenerationTool pdfGenerationTool = new PDFGenerationTool();
-        TerminateTool terminateTool = new TerminateTool();
-        return ToolCallbacks.from(
-                fileOperationTool,
-                webSearchTool,
-                webScrapingTool,
-                resourceDownloadTool,
-                terminalOperationTool,
-                terminateTool,
-                pdfGenerationTool,
-                defectDetectionTool
-        );
+        return ToolCallbacks.from(toolObjects(defectDetectionTool).toArray());
     }
 
     /**
@@ -41,16 +38,23 @@ public class ToolRegistration {
     @Bean
     public ToolCallbackProvider toolCallbackProvider(DefectDetectionTool defectDetectionTool) {
         return MethodToolCallbackProvider.builder()
-                .toolObjects(
-                        new FileOperationTool(),
-                        new WebSearchTool(searchApiKey),
-                        new WebScrapingTool(),
-                        new ResourceDownloadTool(),
-                        new TerminalOperationTool(),
-                        new PDFGenerationTool(),
-                        new TerminateTool(),
-                        defectDetectionTool
-                )
+                .toolObjects(toolObjects(defectDetectionTool).toArray())
                 .build();
+    }
+
+    /** 两处注册共用同一份工具清单，避免「一处关了一处没关」。 */
+    private List<Object> toolObjects(DefectDetectionTool defectDetectionTool) {
+        List<Object> tools = new ArrayList<>();
+        tools.add(new FileOperationTool());
+        tools.add(new WebSearchTool(searchApiKey));
+        tools.add(new WebScrapingTool());
+        tools.add(new ResourceDownloadTool());
+        tools.add(new PDFGenerationTool());
+        tools.add(new TerminateTool());
+        tools.add(defectDetectionTool);
+        if (terminalToolEnabled) {
+            tools.add(new TerminalOperationTool(true));
+        }
+        return tools;
     }
 }

@@ -12,6 +12,7 @@ import org.springframework.ai.tool.annotation.Tool;
 import org.springframework.ai.tool.annotation.ToolParam;
 
 import java.io.IOException;
+import java.nio.file.Path;
 
 public class PDFGenerationTool {
 
@@ -20,12 +21,18 @@ public class PDFGenerationTool {
             @ToolParam(description = "Name of the file to save the generated PDF") String fileName,
             @ToolParam(description = "Content to be included in the PDF") String content) {
         String fileDir = FileConstant.FILE_SAVE_DIR + "/pdf";
-        String filePath = fileDir + "/" + fileName;
+        Path filePath;
+        try {
+            // 文件名经 SafePath 解析：只允许落在 tmp/pdf/ 之内，禁止 ../ 逃逸与绝对路径
+            filePath = SafePath.resolve(fileDir, fileName);
+        } catch (IllegalArgumentException e) {
+            return "Error: " + e.getMessage();
+        }
         try {
             // 创建目录
             FileUtil.mkdir(fileDir);
             // 创建 PdfWriter 和 PdfDocument 对象
-            try (PdfWriter writer = new PdfWriter(filePath);
+            try (PdfWriter writer = new PdfWriter(filePath.toString());
                  PdfDocument pdf = new PdfDocument(writer);
                  Document document = new Document(pdf)) {
                 // 自定义字体（需要人工下载字体文件到特定目录）

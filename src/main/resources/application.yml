@@ -89,6 +89,11 @@ search-api:
   api-key: ${SEARCH_API_KEY:dummy-search-key}
 
 chenmanus:
+  tools:
+    terminal:
+      # 终端执行工具默认关闭：它是 prompt injection → RCE 的主要入口。
+      # 开启后也只允许只读诊断命令（不含 python/node/java/curl/git push）。
+      enabled: ${CHENMANUS_TERMINAL_TOOL_ENABLED:false}
   cors:
     # 允许跨域的前端来源（逗号分隔）。不要配成 *：与 allowCredentials 同时使用会被浏览器拒绝，
     # 也等于放弃白名单。留空表示不开放跨域。

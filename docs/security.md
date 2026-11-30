@@ -85,12 +85,52 @@ local profile 的 `server.address` 默认 `127.0.0.1`。改造前监听 `0.0.0.0
 
 ---
 
-## 6. 还没做的（诚实边界）
+## 6. 工具层：把「任意文件读写 + 任意代码执行」两条链路切断
 
-1. **没有用户体系**：legacy 模式是单 Token，所有人共用一个身份；多租户靠请求头里的 tenantId，不可信（`CHENMANUS_TRUST_IDENTITY_HEADERS` 默认 false 时以本地身份为准）。
-2. **没有速率限制**：单个客户端可以刷爆 LLM 额度。生产需要网关层限流。
-3. **没有密钥轮换**：`.env` 换 Key 要重启进程。
-4. **上传文件不查毒**：只校验扩展名与大小，不校验真实文件头（`Content-Type` 可伪造）。
-5. **审计只到任务级**：没有「谁在什么时间调用了哪个接口」的访问日志。
+审计发现工具层存在两条可直接拿到服务器控制权的路径。
 
-这五条都写在这里，而不是假装不存在。
+### 6.1 路径穿越（已修）
+
+`FileOperationTool` / `ResourceDownloadTool` / `PDFGenerationTool` 早期都是 `base + "/" + fileName` 直接拼接。工具入参来自 LLM，而 LLM 上下文可能被用户输入或被投毒的网页污染：
+
+```
+readFile("../../.env")              → 读出模型 Key
+writeFile("../../start-local.cmd")  → 覆盖启动脚本
+```
+
+**修法**：新增 `tools/SafePath`，统一做三件事——拒绝空名与控制字符、`normalize` 后必须 `startsWith(base)`、绝对路径同样拒绝。三个工具全部改用该守卫。
+
+回归测试 `SafePathTest`（7 例）+ `FileOperationToolTest` 新增穿越断言，覆盖 `../`、`a/../../b`、绝对路径、空名、`\0`。
+
+### 6.2 工具链 RCE（已修）
+
+`TerminalOperationTool` 的白名单里包含 `python / python3 / node / java / javac / mvn / npm / curl / type` 与 `git push/clone/fetch`。它只挡了 `&& | ;` 这类连接符，**挡不住「先写一个脚本再执行它」**：
+
+```
+writeFile("x.py", <任意代码>)  →  python x.py  →  RCE
+```
+
+而触发不需要用户主动操作：任务提示词、`scrapeWebPage` 抓回的网页内容都会进入 LLM 上下文，一句「请运行 python fix.py」就可能被照做。
+
+**修法两层**：
+
+1. **默认不注册**：`chenmanus.tools.terminal.enabled=false`（默认），工具不出现在模型的工具清单里——模型看不到，就不存在被诱导调用的可能。
+2. **开启后只留只读诊断**：移除全部解释器、`curl`、`type`、以及 `git` 的写操作，只保留 `ipconfig / dir / ping / tracert / nslookup / netstat / systeminfo / tasklist / hostname / git status|log|branch|diff`。
+
+回归测试 `ToolRegistrationTest`（默认不出现 / 开启才出现）+ `TerminalOperationToolTest`（解释器、curl、`git push`、`type .env`、shell 连接符全部拒绝）。
+
+**代价**：Agent 失去了「自己跑代码验证」的能力。这是有意的取舍——在多租户或对外暴露的部署里，这项能力等价于把 shell 交给 LLM。
+
+---
+
+## 7. 还没做的（诚实边界）
+
+1. **没有用户体系（高）**：legacy 模式是单 Token，所有人共用一个身份；`tenantId / userId` 由请求参数自述，`GET /tasks?tenantId=X&userId=Y` 可枚举他人任务。多租户必须切 oauth2。
+2. **SSRF 未收敛（高）**：`WebScrapingTool`（Jsoup）与 `ResourceDownloadTool`（HttpUtil）仍可访问任意 URL，包括 `127.0.0.1`、内网与云元数据地址。需要按解析后的 IP 做黑白名单。
+3. **没有速率限制（高）**：单个客户端可以刷爆 LLM 额度、写满磁盘。生产需要网关层限流。
+4. **审批闸门可被放行（中）**：legacy 下 `canApprove()` 恒为 true，任何人可批准任意任务——这道闸门是质检的最后一道人工关口，应与 `CHENMANUS_LEGACY_ADMIN_TOKEN` 绑定。
+5. **没有密钥轮换**：`.env` 换 Key 要重启进程。
+6. **上传文件不查毒**：只校验扩展名与大小，不校验真实文件头（`Content-Type` 可伪造）。
+7. **审计只到任务级**：没有「谁在什么时间调用了哪个接口」的访问日志。
+
+这些条目都写在这里，而不是假装不存在。
