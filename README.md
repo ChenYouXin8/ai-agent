@@ -63,7 +63,7 @@ flowchart TB
         Manager["TaskManager（内存聚合 + 事件总线）"]
         Repo["TaskRepository（H2/PG）"]
         Memory["TaskMemoryService（Markdown + Chroma）"]
-        Agents["ChenManus 等 ToolCallAgent<br/>ReActAgent / 7 个内置工具 / MCP"]
+        Agents["ChenManus 等 ToolCallAgent<br/>ReActAgent / 8 个内置工具 / MCP"]
         Ctl --> Runtime
         Runtime --> Planner --> Handoff --> Agents
         Runtime --> Reviewer
@@ -125,19 +125,20 @@ stateDiagram-v2
 | `task/TaskMetricsService` | Token、耗时、模型调用次数与估算成本 |
 | `task/TaskQuotaService` | 租户活跃任务配额（默认 20） |
 | `agent/ChenManus` | 通用 ToolCallAgent（继承 `ToolCallAgent` / `ReActAgent` / `BaseAgent`） |
-| `tools/` | 7 个内置工具与统一注册（`ToolRegistration`） |
+| `tools/` | 8 个内置工具与统一注册（`ToolRegistration`，终端工具默认不注册） |
 | `config/` | CORS、MVC、OAuth2 安全配置、身份拦截器 |
 
 ### 内置工具
 
 | 工具 | 说明 | 依赖 |
 | --- | --- | --- |
+| DefectDetectionTool | 工业质检缺陷检测（YOLOv11n 六类） | 外部服务 `chenmanus.defect.service-url`（默认 `127.0.0.1:8010`） |
 | WebSearchTool | 联网搜索（searchapi.io） | 环境变量 `SEARCH_API_KEY`（未配置则不可用） |
 | WebScrapingTool | 网页内容抓取 | 无 |
-| FileOperationTool | 工作目录内文件读写 | 无 |
-| ResourceDownloadTool | 网络资源下载 | 无 |
-| TerminalOperationTool | 终端命令执行 | 无（受审批策略约束） |
-| PDFGenerationTool | 生成 PDF 制品 | 无 |
+| FileOperationTool | 工作目录内文件读写（路径守卫，禁止越界） | 无 |
+| ResourceDownloadTool | 网络资源下载（路径守卫） | 无 |
+| TerminalOperationTool | 终端只读诊断命令 | **默认不注册**（`chenmanus.tools.terminal.enabled=false`） |
+| PDFGenerationTool | 生成 PDF 制品（路径守卫） | 无 |
 | TerminateTool | 任务主动终止 | 无 |
 
 MCP 扩展默认不启用；在 `mcp-servers.json` 中配置后可接入高德地图、图片搜索等 stdio MCP 服务。
