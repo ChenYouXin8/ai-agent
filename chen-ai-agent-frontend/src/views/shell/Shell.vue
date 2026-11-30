@@ -29,6 +29,7 @@ const selectedTaskId = computed(() => {
 // 侧栏顶部导航
 const navItems = [
   { key: 'new', label: '新工作任务', icon: 'ri:edit-2-line' },
+  { key: 'quality', label: '质检工作台', icon: 'ri:scan-2-line' },
 ]
 
 function handleUpdateCollapsed() {
@@ -43,8 +44,21 @@ function newTask() {
 }
 
 function handleNav(key: string) {
+  if (key === 'quality') {
+    if (route.name !== 'Quality')
+      router.push({ name: 'Quality' })
+    if (isMobile.value)
+      appStore.setSiderCollapsed(true)
+    return
+  }
   if (key === 'new')
     newTask()
+}
+
+function isNavActive(key: string) {
+  if (key === 'quality')
+    return route.name === 'Quality'
+  return route.name === 'Workspace' && !selectedTaskId.value
 }
 
 function openTask(taskId: string) {
@@ -135,7 +149,7 @@ watch(isMobile, (val) => {
               v-for="item in navItems"
               :key="item.key"
               class="flex items-center w-full gap-3.5 px-3 h-10 rounded-lg text-left transition"
-              :class="item.key === 'new' && !selectedTaskId
+              :class="isNavActive(item.key)
                 ? 'bg-white text-neutral-900 shadow-sm dark:bg-[#26262d] dark:text-white'
                 : 'text-neutral-700 hover:bg-black/5 dark:text-neutral-200 dark:hover:bg-white/5'"
               @click="handleNav(item.key)"

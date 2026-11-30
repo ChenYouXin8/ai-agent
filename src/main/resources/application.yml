@@ -40,6 +40,11 @@ spring:
           port: 8000
   security:
     api-key: ${API_KEY:}
+  servlet:
+    # 质检图片上传：工业相机原图普遍 2-8MB，默认 1MB 会直接 413
+    multipart:
+      max-file-size: ${CHENMANUS_MAX_UPLOAD_SIZE:20MB}
+      max-request-size: ${CHENMANUS_MAX_UPLOAD_SIZE:20MB}
 
 server:
   port: 8123
@@ -104,6 +109,9 @@ chenmanus:
   defect:
     # 工业质检：外部 YOLOv11n 检测服务地址（Aluminum_Defect_YOLOv11/serving/defect_service.py）
     service-url: ${DEFECT_SERVICE_URL:http://127.0.0.1:8010}
+  quality:
+    # 前端上传的待检图片落盘目录；检测服务与本应用同机部署时可直接读取
+    upload-dir: ${CHENMANUS_QUALITY_UPLOAD_DIR:./data/quality-uploads}
   quota:
     max-active-tasks-per-tenant: ${CHENMANUS_MAX_ACTIVE_TASKS_PER_TENANT:20}
   metrics:

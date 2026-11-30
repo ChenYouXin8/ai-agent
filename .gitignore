@@ -32,6 +32,9 @@ chat_response.json
 *.out
 *.err
 
+# 工作区本地记忆与工具状态（仅本机，不参与版本管理）
+.workbuddy-ai/
+
 
 HELP.md
 target/

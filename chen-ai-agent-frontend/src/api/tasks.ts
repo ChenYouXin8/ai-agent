@@ -19,6 +19,7 @@ export interface QuotaView {
 
 export interface TaskStep {
   stepId: string
+  sequence?: number
   title: string
   description?: string
   status?: string

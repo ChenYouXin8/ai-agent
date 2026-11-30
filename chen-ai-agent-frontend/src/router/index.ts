@@ -15,6 +15,11 @@ const routes: RouteRecordRaw[] = [
         name: 'Workspace',
         component: () => import('@/views/workspace/index.vue'),
       },
+      {
+        path: '/quality',
+        name: 'Quality',
+        component: () => import('@/views/quality/index.vue'),
+      },
     ],
   },
 

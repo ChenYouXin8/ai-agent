@@ -11,8 +11,9 @@ ChenManus 是一个基于 Spring AI 的多智能体（Multi-Agent）任务编排
 ## 功能特性
 
 - **自主规划**：LLM 将用户目标拆解为结构化步骤（Plan），支持任务暂停、恢复、取消（取消在规划阶段即时生效）。
-- **多智能体协作**：按步骤类型分配 RESEARCHER / ANALYST / CODER / WRITER / GENERAL 角色，Agent 间通过 Handoff 交接。
-- **工具调用**：联网搜索、网页抓取、文件操作、资源下载、终端执行、PDF 生成、任务终止；支持 MCP 扩展（高德地图、图片搜索）。
+- **多智能体协作**：按步骤类型分配 RESEARCHER / ANALYST / CODER / WRITER / INSPECTOR / GENERAL 角色，Agent 间通过 Handoff 交接。
+- **工具调用**：联网搜索、网页抓取、文件操作、资源下载、终端执行、PDF 生成、任务终止、缺陷检测；支持 MCP 扩展（高德地图、图片搜索）。
+- **工业质检工作台**（`#/quality`）：上传铝型材图片 → 直连 YOLOv11n 出框（六类缺陷）→ Agent 生成带处置结论的质检报告 → 人工复核 → 规则化字段验收。空检出强制写「建议人工抽样确认」，报告禁止出现「合格 / 放行」。
 - **审核与补救**：每个任务执行后由 Reviewer 自动验收，未通过时自动补救一轮，仍不通过则进入死信队列（DLQ），可由管理员重放。
 - **人工审批**：命中部署、发布、购买、支付、删除等高风险类型/关键词时，任务暂停等待批准或驳回。
 - **实时事件流**：SSE 推送任务全生命周期事件，断线自动重放历史，前端按事件渲染时间线。
@@ -107,6 +108,9 @@ stateDiagram-v2
 | `controller/TaskController` | 任务 CRUD、暂停/恢复/取消、批准/驳回、SSE 事件流、历史事件、配额查询 |
 | `controller/TaskAdminController` | 死信队列查看与重放（需管理员令牌） |
 | `controller/ArtifactController` | 任务制品下载与预览 |
+| `controller/QualityInspectionController` | 质检入口：图片上传/回显、直连检测、提交质检任务（预置 2 步 DAG） |
+| `task/QualityReportValidator` | 质检报告的确定性字段验收（六类 / 总数 / 置信度 / 处置结论） |
+| `tools/DefectDetectionTool` | 包装外部 YOLOv11n 检测服务，三态透传（有检出 / 空检出 / error） |
 | `task/TaskRuntimeService` | 核心编排：规划、执行、审核、补救、取消的状态机 |
 | `task/TaskQueueService` / `TaskQueueWorker` | 任务队列、250ms 轮询调度、并发控制（默认 4） |
 | `task/TaskManager` | 任务聚合根的内存缓存、事件持久化与 SSE 监听器管理（坏监听器自动隔离） |

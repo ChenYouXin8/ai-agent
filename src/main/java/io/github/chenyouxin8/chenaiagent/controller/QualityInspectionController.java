@@ -1,6 +1,9 @@
 package io.github.chenyouxin8.chenaiagent.controller;
 
+import cn.hutool.json.JSONObject;
+import cn.hutool.json.JSONUtil;
 import io.github.chenyouxin8.chenaiagent.common.ApiResponse;
+import io.github.chenyouxin8.chenaiagent.quality.QualityImageStore;
 import io.github.chenyouxin8.chenaiagent.task.ApprovalStatus;
 import io.github.chenyouxin8.chenaiagent.task.ChenTask;
 import io.github.chenyouxin8.chenaiagent.task.RequestIdentityService;
@@ -10,11 +13,24 @@ import io.github.chenyouxin8.chenaiagent.task.TaskQuotaService;
 import io.github.chenyouxin8.chenaiagent.task.TaskRuntimeService;
 import io.github.chenyouxin8.chenaiagent.task.TaskScopeService;
 import io.github.chenyouxin8.chenaiagent.task.TaskStep;
+import io.github.chenyouxin8.chenaiagent.tools.DefectDetectionTool;
 import jakarta.servlet.http.HttpServletRequest;
+import org.springframework.core.io.FileSystemResource;
+import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestPart;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+import java.nio.file.Path;
+import java.time.Duration;
 
 /**
  * 工业质检入口：把「一张图片」翻译成一次带固定约束的 Agent 任务。
@@ -33,23 +49,97 @@ public class QualityInspectionController {
     private final TaskScopeService scopeService;
     private final TaskQuotaService quotaService;
     private final RequestIdentityService identityService;
+    private final QualityImageStore imageStore;
+    private final DefectDetectionTool defectDetectionTool;
 
     public QualityInspectionController(TaskManager taskManager,
                                        TaskRuntimeService runtime,
                                        TaskScopeService scopeService,
                                        TaskQuotaService quotaService,
-                                       RequestIdentityService identityService) {
+                                       RequestIdentityService identityService,
+                                       QualityImageStore imageStore,
+                                       DefectDetectionTool defectDetectionTool) {
         this.taskManager = taskManager;
         this.runtime = runtime;
         this.scopeService = scopeService;
         this.quotaService = quotaService;
         this.identityService = identityService;
+        this.imageStore = imageStore;
+        this.defectDetectionTool = defectDetectionTool;
+    }
+
+    /**
+     * 上传待检图片。
+     *
+     * <p>检测服务只吃本机绝对路径，浏览器给不了路径，所以图片必须先落到服务端。
+     * 返回的 imageId 同时用于「图片回显」「直连检测」「提交质检任务」三个入口，
+     * 前端不需要接触任何服务器路径。
+     */
+    @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public ApiResponse<UploadView> upload(@RequestPart("file") MultipartFile file) {
+        try {
+            QualityImageStore.StoredImage stored = imageStore.save(file);
+            return ApiResponse.ok(new UploadView(
+                    stored.imageId(),
+                    stored.originalName(),
+                    stored.size(),
+                    "/quality/image/" + stored.imageId()));
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.badRequest(e.getMessage());
+        }
+    }
+
+    /** 回显已上传图片；只接受上传目录内的文件，避免路径穿越。 */
+    @GetMapping("/image/{imageId}")
+    public ResponseEntity<Resource> image(@PathVariable String imageId) {
+        Path path;
+        try {
+            path = imageStore.resolve(imageId);
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.notFound().build();
+        }
+        return ResponseEntity.ok()
+                .contentType(MediaType.parseMediaType(imageStore.mediaType(path)))
+                .cacheControl(CacheControl.maxAge(Duration.ofHours(1)).cachePublic())
+                .body(new FileSystemResource(path));
+    }
+
+    /**
+     * 直连检测：跳过 LLM，直接拿到结构化检测结果，用于前端画框与快速验证模型。
+     *
+     * <p>与 Agent 链路共用同一个工具实现，保证「前端看到的框」与「报告里的数字」同源。
+     */
+    @PostMapping("/detect")
+    public ApiResponse<JSONObject> detect(@RequestBody DetectRequest request) {
+        if (request == null) {
+            return ApiResponse.badRequest("请求体不能为空");
+        }
+        String imagePath;
+        try {
+            imagePath = resolveImagePath(request.imageId(), request.imagePath());
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.badRequest(e.getMessage());
+        }
+        if (imagePath == null) {
+            return ApiResponse.badRequest("imageId 与 imagePath 至少提供一个");
+        }
+        String batchNo = request.batchNo() == null ? "" : request.batchNo().trim();
+        return ApiResponse.ok(JSONUtil.parseObj(defectDetectionTool.detectDefects(imagePath, batchNo)));
     }
 
     @PostMapping("/inspect")
     public ApiResponse<ChenTask> inspect(@RequestBody InspectRequest request, HttpServletRequest httpRequest) {
-        if (request == null || request.imagePath() == null || request.imagePath().isBlank()) {
-            return ApiResponse.badRequest("imagePath 不能为空");
+        if (request == null) {
+            return ApiResponse.badRequest("请求体不能为空");
+        }
+        String imagePath;
+        try {
+            imagePath = resolveImagePath(request.imageId(), request.imagePath());
+        } catch (IllegalArgumentException e) {
+            return ApiResponse.badRequest(e.getMessage());
+        }
+        if (imagePath == null) {
+            return ApiResponse.badRequest("imageId 与 imagePath 至少提供一个");
         }
         double threshold = request.reviewThreshold() != null
                 && request.reviewThreshold() > 0 && request.reviewThreshold() < 1
@@ -63,11 +153,22 @@ public class QualityInspectionController {
         quotaService.assertCanCreate(tenantId);
 
         ChenTask task = taskManager.create(
-                buildPrompt(request.imagePath().trim(), batchNo, threshold),
+                buildPrompt(imagePath, batchNo, threshold),
                 tenantId, userId, sessionId, TaskPriority.NORMAL);
-        seedQualityPlan(task, request.imagePath().trim(), batchNo, threshold);
+        seedQualityPlan(task, imagePath, batchNo, threshold);
         runtime.start(task.getTaskId());
         return ApiResponse.ok(task);
+    }
+
+    /** imageId 优先（前端上传场景），其次才是手工填写的绝对路径（本机调试场景）。 */
+    private String resolveImagePath(String imageId, String imagePath) {
+        if (imageId != null && !imageId.isBlank()) {
+            return imageStore.resolve(imageId.trim()).toString();
+        }
+        if (imagePath != null && !imagePath.isBlank()) {
+            return imagePath.trim();
+        }
+        return null;
     }
 
     /**
@@ -121,7 +222,13 @@ public class QualityInspectionController {
                 """.formatted(batchNo, imagePath, threshold, threshold, threshold);
     }
 
-    public record InspectRequest(String imagePath, String batchNo, String tenantId, String userId,
-                                 String sessionId, Double reviewThreshold) {
+    public record UploadView(String imageId, String imageName, long size, String imageUrl) {
+    }
+
+    public record DetectRequest(String imageId, String imagePath, String batchNo) {
+    }
+
+    public record InspectRequest(String imageId, String imagePath, String batchNo, String tenantId,
+                                 String userId, String sessionId, Double reviewThreshold) {
     }
 }

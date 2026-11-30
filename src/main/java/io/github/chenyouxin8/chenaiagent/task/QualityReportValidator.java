@@ -1,6 +1,7 @@
 package io.github.chenyouxin8.chenaiagent.task;
 
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.regex.Pattern;
 
@@ -31,15 +32,11 @@ public class QualityReportValidator {
     }
 
     public ReviewDecision validate(ChenTask task) {
-        String report = task.getSteps().stream()
-                .filter(step -> step.getSequence() == 1)
-                .filter(step -> step.getOutput() != null && !step.getOutput().isBlank())
-                .map(TaskStep::getOutput)
-                .findFirst()
-                .orElse("");
+        TaskStep step = reportStep(task);
+        String report = step == null || step.getOutput() == null ? "" : step.getOutput();
 
         if (report.isBlank()) {
-            return fail("第一步未产出质检报告", "缺少质检报告正文");
+            return fail("未产出质检报告", "缺少质检报告正文");
         }
 
         List<String> missing = new ArrayList<>();
@@ -62,10 +59,30 @@ public class QualityReportValidator {
 
         if (missing.isEmpty()) {
             return new ReviewDecision(true,
-                    "质检报告通过字段校验：" + CLASS_KEYWORDS.size() + " 类齐全、含总数与置信度、处置结论合规",
+                    "质检报告通过字段校验（第 " + step.getSequence() + " 步）："
+                            + CLASS_KEYWORDS.size() + " 类齐全、含总数与置信度、处置结论合规",
                     "");
         }
-        return fail("质检报告未通过字段校验", String.join("；", missing));
+        return fail("质检报告未通过字段校验（第 " + step.getSequence() + " 步）", String.join("；", missing));
+    }
+
+    /**
+     * 取「最终执行步」的报告正文，而不是固定读第 1 步。
+     *
+     * <p>执行步可能提前收尾（只回一句「任务已完成」），此时运行时会追加「补救与修正」步骤，
+     * 真正的报告落在序号更高的步骤上。固定读第 1 步会让补救永远无效——报告已经修好，
+     * 验收却仍然失败，任务被判 FAILED。
+     *
+     * <p>同时排除人工复核闸门（approvalStatus 非 NONE）：复核步只是复述结论，
+     * 把它当报告来源会掩盖执行步的真实缺失，也可能让编造的数字蒙混过关。
+     */
+    private TaskStep reportStep(ChenTask task) {
+        return task.getSteps().stream()
+                .filter(step -> step.getApprovalStatus() == ApprovalStatus.NONE)
+                .filter(step -> step.getOutput() != null && !step.getOutput().isBlank())
+                .filter(step -> step.getSequence() == 1 || step.getOutput().contains("检出总数"))
+                .max(Comparator.comparingInt(TaskStep::getSequence))
+                .orElse(null);
     }
 
     private ReviewDecision fail(String feedback, String missingItems) {
