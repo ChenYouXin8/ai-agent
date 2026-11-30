@@ -34,6 +34,7 @@ public class TaskRuntimeService {
     private final AgentHandoffService handoffService;
     private final TaskQueueService queueService;
     private final TaskMetricsService metricsService;
+    private final List<StepGatePolicy> gatePolicies;
     private final Semaphore parallelSlots;
 
     public TaskRuntimeService(
@@ -49,6 +50,7 @@ public class TaskRuntimeService {
             AgentHandoffService handoffService,
             TaskQueueService queueService,
             TaskMetricsService metricsService,
+            List<StepGatePolicy> gatePolicies,
             @Value("${chenmanus.runtime.max-parallel-steps:4}") int maxParallelSteps
     ) {
         this.taskManager = taskManager;
@@ -63,6 +65,7 @@ public class TaskRuntimeService {
         this.handoffService = handoffService;
         this.queueService = queueService;
         this.metricsService = metricsService;
+        this.gatePolicies = gatePolicies == null ? List.of() : List.copyOf(gatePolicies);
         this.parallelSlots = new Semaphore(Math.max(1, maxParallelSteps));
     }
 
@@ -179,6 +182,18 @@ public class TaskRuntimeService {
 
         while (true) {
             if (isStopped(task)) return false;
+
+            // 每轮调度前给业务策略一次机会，决定审批闸门是「等人」还是「直接放行」。
+            // 放在这里而不是放在步骤执行后，是为了让策略看到的是上一步已落盘的结果。
+            for (StepGatePolicy policy : gatePolicies) {
+                try {
+                    policy.adjust(task);
+                } catch (RuntimeException e) {
+                    // 策略出错不能拖垮任务调度，按「保守需审批」处理
+                    taskManager.publish(new TaskEvent(task.getTaskId(), TaskEventType.MESSAGE, null,
+                            "闸门策略执行失败，按需人工审批处理：" + e.getMessage()));
+                }
+            }
 
             List<TaskStep> pending = task.getSteps().stream()
                     .filter(step -> step.getStatus() != StepStatus.COMPLETED && step.getStatus() != StepStatus.SKIPPED)

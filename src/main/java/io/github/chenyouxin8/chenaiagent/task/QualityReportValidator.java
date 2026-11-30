@@ -15,7 +15,7 @@ import java.util.regex.Pattern;
  */
 public class QualityReportValidator {
 
-    static final String SCENE_MARKER = "【工业铝型材表面质检任务】";
+    public static final String SCENE_MARKER = "【工业铝型材表面质检任务】";
 
     private static final List<String> CLASS_KEYWORDS =
             List.of("擦花", "碰凹", "起皮", "漏底", "脏点", "裂纹");
@@ -47,10 +47,13 @@ public class QualityReportValidator {
         if (!CONFIDENCE.matcher(report).find()) missing.add("缺少置信度数值");
 
         if (EMPTY_DETECTION.matcher(report).find()) {
-            // 空检出必须由人工兜底：写「建议人工确认」，且不得出现「合格 / 放行」
+            // 空检出必须由人工兜底：写「建议人工确认」，且结论不得出现「合格 / 放行」
             if (!MANUAL_REVIEW.matcher(report).find()) missing.add("空检出报告缺少「建议人工确认」结论");
+            // 只在「处置结论」段落里查禁词：报告正文出现「未检出不代表合格或放行」这类
+            // 免责说明是正确表述，整篇扫关键词会把合规报告判成违规
+            String disposition = dispositionText(report);
             for (String word : FORBIDDEN_ON_EMPTY) {
-                if (report.contains(word)) missing.add("空检出报告不得出现「" + word + "」");
+                if (disposition.contains(word)) missing.add("空检出报告不得出现「" + word + "」");
             }
         } else {
             boolean hasDisposition = DISPOSITIONS.stream().anyMatch(report::contains);
@@ -64,6 +67,33 @@ public class QualityReportValidator {
                     "");
         }
         return fail("质检报告未通过字段校验（第 " + step.getSequence() + " 步）", String.join("；", missing));
+    }
+
+    /**
+     * 截取「处置结论」段落：该行起，加上后续最多 3 行续写，遇到空行或新的段落标记即停。
+     *
+     * <p>禁词检查必须限定在这一段：报告正文里写「未检出不代表合格或放行」是正确表述，
+     * 而「处置结论：本批次合格」才是要拦的。没有该段落时退回全文检查，保守处理。
+     */
+    private static String dispositionText(String report) {
+        String[] lines = report.split("\n", -1);
+        int start = -1;
+        for (int i = lines.length - 1; i >= 0; i--) {
+            if (lines[i].contains("处置结论")) {
+                start = i;
+                break;
+            }
+        }
+        if (start < 0) return report;
+
+        StringBuilder text = new StringBuilder(lines[start]).append('\n');
+        for (int i = start + 1; i < lines.length && i <= start + 3; i++) {
+            String trimmed = lines[i].trim();
+            if (trimmed.isEmpty()) break;
+            if (trimmed.startsWith("**") || trimmed.startsWith("#") || trimmed.startsWith("---")) break;
+            text.append(lines[i]).append('\n');
+        }
+        return text.toString();
     }
 
     /**

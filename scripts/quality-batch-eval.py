@@ -248,6 +248,9 @@ def run_case(base: str, case: dict, args, batch_prefix: str) -> dict:
         record["modelCallCount"] = current.get("modelCallCount")
         record["steps"] = len(current.get("steps", []))
         record["repairTriggered"] = any(s.get("sequence", 0) >= 3 for s in current.get("steps", []))
+        # 闸门被策略跳过 = 判定为「无需人工审批」，可直接从步骤状态读出
+        record["gateAutoReleased"] = any(
+            s.get("status") == "SKIPPED" for s in current.get("steps", []))
         review = current.get("review") or {}
         record["reviewPassed"] = review.get("passed")
         record["reviewFeedback"] = review.get("feedback")
@@ -285,6 +288,7 @@ def summarize(records: list[dict]) -> dict:
     inputs = [r["inputTokens"] for r in completed if r.get("inputTokens")]
     outputs = [r["outputTokens"] for r in completed if r.get("outputTokens")]
     repairs = [r for r in records if r.get("repairTriggered")]
+    released = [r for r in records if r.get("gateAutoReleased")]
 
     def quantile(values: list[float], q: float) -> float:
         if not values:
@@ -302,6 +306,9 @@ def summarize(records: list[dict]) -> dict:
         "numbersConsistent": len(consistent),
         "consistencyRate": len(consistent) / total if total else 0,
         "repairTriggered": len(repairs),
+        "gateAutoReleased": len(released),
+        "gateAutoReleaseRate": len(released) / total if total else 0,
+        "humanApprovals": total - len(released),
         "durationMeanMs": round(statistics.mean(durations)) if durations else 0,
         "durationP50Ms": round(quantile(durations, 0.5)) if durations else 0,
         "durationP95Ms": round(quantile(durations, 0.95)) if durations else 0,
@@ -330,6 +337,7 @@ def render_markdown(summary: dict, records: list[dict], args) -> str:
         f"| 验收通过 | {summary['reviewPassed']}（{pct(summary['reviewPassRate'])}） |",
         f"| **报告数字与工具一致** | **{summary['numbersConsistent']}（{pct(summary['consistencyRate'])}）** |",
         f"| 触发补救 | {summary['repairTriggered']} |",
+        f"| 自动放行 / 需人工 | {summary['gateAutoReleased']} / {summary['humanApprovals']} |",
         f"| 任务耗时 均值 / P50 / P95 | {summary['durationMeanMs']} / {summary['durationP50Ms']} / {summary['durationP95Ms']} ms |",
         f"| 端到端墙钟 均值 | {summary['wallMeanSeconds']} s |",
         f"| Token 均值 输入 / 输出 | {summary['inputTokensMean']} / {summary['outputTokensMean']} |",
@@ -386,7 +394,28 @@ def main() -> int:
     parser.add_argument("--session", default="eval-batch")
     parser.add_argument("--out", default="evaluation/quality-batch")
     parser.add_argument("--dry-run", action="store_true", help="只抽样并打印，不发起调用")
+    parser.add_argument("--regenerate", metavar="DIR",
+                        help="用已有 raw.json 按当前统计口径重算 summary.md 与 baseline.json（不发起调用）")
     args = parser.parse_args()
+
+    if args.regenerate:
+        target = Path(args.regenerate).resolve()
+        raw_file = target / "raw.json"
+        if not raw_file.is_file():
+            print(f"找不到 {raw_file}", file=sys.stderr)
+            return 2
+        records = json.loads(raw_file.read_text(encoding="utf-8"))
+        summary = summarize(records)
+        (target / "summary.md").write_text(render_markdown(summary, records, args), encoding="utf-8")
+        baseline_path = target / "baseline.json"
+        if baseline_path.is_file():
+            baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+            baseline["summary"] = summary
+            for case, record in zip(baseline.get("cases", []), records):
+                case["gateAutoReleased"] = record.get("gateAutoReleased")
+            baseline_path.write_text(json.dumps(baseline, ensure_ascii=False, indent=2), encoding="utf-8")
+        print(f"已按当前口径重算：{target}/summary.md 与 baseline.json")
+        return 0
 
     dataset = Path(args.dataset).resolve()
     image_dir = dataset / "images" / "val"
@@ -440,6 +469,7 @@ def main() -> int:
                 "status": r.get("status"),
                 "reviewPassed": r.get("reviewPassed"),
                 "numbersConsistent": r.get("numbersConsistent"),
+                "gateAutoReleased": r.get("gateAutoReleased"),
                 "reportStep": r.get("reportStep"),
                 "detectTotal": (r.get("detect") or {}).get("total"),
                 "durationMs": r.get("durationMs"),

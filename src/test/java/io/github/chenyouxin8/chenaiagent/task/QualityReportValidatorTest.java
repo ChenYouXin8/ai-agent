@@ -38,7 +38,7 @@ class QualityReportValidatorTest {
             - 漏底: 0 个，最高置信度 0.00
             - 脏点: 0 个，最高置信度 0.00
             - 裂纹: 0 个，最高置信度 0.00
-            - 未检出缺陷，建议人工抽样确认
+            - **处置结论**: 未检出缺陷，建议人工抽样确认
             """;
 
     private static ChenTask taskWith(TaskStep... steps) {
@@ -111,5 +111,22 @@ class QualityReportValidatorTest {
     void acceptsEmptyDetectionWithManualReview() {
         ReviewDecision decision = validator.validate(taskWith(step(1, EMPTY_REPORT)));
         assertTrue(decision.passed(), decision.feedback());
+    }
+
+    @Test
+    void caveatMentioningForbiddenWordsIsAllowed() {
+        // 真实报告会写「未检出不代表合格或放行」，这是正确表述，不能判违规
+        String report = EMPTY_REPORT + "\n**备注**：本次检测未发现任何缺陷，未检出不代表合格或放行，必须人工抽样确认。\n";
+        ReviewDecision decision = validator.validate(taskWith(step(1, report)));
+        assertTrue(decision.passed(), decision.feedback() + " / " + decision.missingItems());
+    }
+
+    @Test
+    void forbiddenWordInDispositionStillFails() {
+        // 但处置结论里出现「合格」必须拦下
+        String report = EMPTY_REPORT.replace("未检出缺陷，建议人工抽样确认", "本批次产品合格，建议人工抽样确认");
+        ReviewDecision decision = validator.validate(taskWith(step(1, report)));
+        assertFalse(decision.passed());
+        assertTrue(decision.missingItems().contains("合格"), decision.missingItems());
     }
 }

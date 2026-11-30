@@ -167,7 +167,9 @@ function statusTagType(status?: string) {
   }
 }
 
-function stepStatusLabel(status?: string, approvalStatus?: string) {
+function stepStatusLabel(status?: string, approvalStatus?: string, approvalNote?: string) {
+  if (status === 'SKIPPED' && approvalNote?.includes('自动放行'))
+    return '自动放行'
   if (approvalStatus === 'PENDING')
     return '等待人工确认'
   if (approvalStatus === 'APPROVED')
@@ -587,15 +589,15 @@ onBeforeUnmount(stopPolling)
                   :class="step.approvalStatus === 'PENDING' ? 'bg-amber-50 dark:bg-amber-500/10' : ''"
                 >
                   <SvgIcon
-                    :icon="step.status === 'COMPLETED' ? 'ri:check-line' : step.status === 'FAILED' ? 'ri:close-line' : step.approvalStatus === 'PENDING' ? 'ri:shield-check-line' : step.status === 'RUNNING' ? 'ri:loader-4-line' : 'ri:checkbox-blank-circle-line'"
+                    :icon="step.status === 'COMPLETED' ? 'ri:check-line' : step.status === 'SKIPPED' ? 'ri:shield-check-line' : step.status === 'FAILED' ? 'ri:close-line' : step.approvalStatus === 'PENDING' ? 'ri:shield-check-line' : step.status === 'RUNNING' ? 'ri:loader-4-line' : 'ri:checkbox-blank-circle-line'"
                     class="flex-none text-sm"
                     :class="[
-                      step.status === 'COMPLETED' ? 'text-emerald-500' : step.status === 'FAILED' ? 'text-red-500' : step.approvalStatus === 'PENDING' ? 'text-amber-500' : 'text-neutral-400',
+                      step.status === 'COMPLETED' || step.status === 'SKIPPED' ? 'text-emerald-500' : step.status === 'FAILED' ? 'text-red-500' : step.approvalStatus === 'PENDING' ? 'text-amber-500' : 'text-neutral-400',
                       step.status === 'RUNNING' ? 'animate-spin' : '',
                     ]"
                   />
                   <span class="flex-1 min-w-0 text-[13px] truncate">{{ step.title }}</span>
-                  <span class="flex-none text-[10px] text-neutral-400">{{ stepStatusLabel(step.status, step.approvalStatus) }}</span>
+                  <span class="flex-none text-[10px] text-neutral-400">{{ stepStatusLabel(step.status, step.approvalStatus, step.approvalNote) }}</span>
                 </div>
               </div>
 
