@@ -53,7 +53,7 @@ public class QualityReportValidator {
             // 免责说明是正确表述，整篇扫关键词会把合规报告判成违规
             String disposition = dispositionText(report);
             for (String word : FORBIDDEN_ON_EMPTY) {
-                if (disposition.contains(word)) missing.add("空检出报告不得出现「" + word + "」");
+                if (containsAffirmed(disposition, word)) missing.add("空检出报告不得出现「" + word + "」");
             }
         } else {
             boolean hasDisposition = DISPOSITIONS.stream().anyMatch(report::contains);
@@ -70,7 +70,26 @@ public class QualityReportValidator {
     }
 
     /**
-     * 截取「处置结论」段落：该行起，加上后续最多 3 行续写，遇到空行或新的段落标记即停。
+     * 判断禁词是否被「肯定地」使用。
+     *
+     * <p>报告里常见的合规表述是「空检不代表合格」「全文无『合格』『放行』字样」，
+     * 直接 contains 会把这些正确写法判成违规。规则：禁词前 6 个字符内出现否定词即视为否定语境。
+     */
+    private static boolean containsAffirmed(String text, String word) {
+        int index = 0;
+        while ((index = text.indexOf(word, index)) >= 0) {
+            String before = text.substring(Math.max(0, index - 6), index);
+            boolean negated = before.contains("不") || before.contains("非") || before.contains("无")
+                    || before.contains("禁止") || before.contains("不得") || before.contains("勿")
+                    || before.contains("未");
+            if (!negated) return true;
+            index += word.length();
+        }
+        return false;
+    }
+
+    /**
+     * 截取「处置结论」段落：该行起，加上缩进的续写行，遇到空行或新的段落标记即停。
      *
      * <p>禁词检查必须限定在这一段：报告正文里写「未检出不代表合格或放行」是正确表述，
      * 而「处置结论：本批次合格」才是要拦的。没有该段落时退回全文检查，保守处理。
@@ -88,10 +107,14 @@ public class QualityReportValidator {
 
         StringBuilder text = new StringBuilder(lines[start]).append('\n');
         for (int i = start + 1; i < lines.length && i <= start + 3; i++) {
-            String trimmed = lines[i].trim();
+            String line = lines[i];
+            String trimmed = line.trim();
             if (trimmed.isEmpty()) break;
             if (trimmed.startsWith("**") || trimmed.startsWith("#") || trimmed.startsWith("---")) break;
-            text.append(lines[i]).append('\n');
+            // 顶格的新条目属于另一个论点（如「- 全文无合格字样」），不并入结论段落
+            boolean indented = Character.isWhitespace(line.charAt(0));
+            if (!indented && (trimmed.startsWith("-") || trimmed.startsWith("*") || trimmed.startsWith("|"))) break;
+            text.append(line).append('\n');
         }
         return text.toString();
     }

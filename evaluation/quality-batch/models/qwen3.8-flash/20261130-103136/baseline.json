@@ -1,0 +1,373 @@
+{
+  "generatedAt": "2026-11-30T10:55:40",
+  "model": "qwen-max",
+  "threshold": 0.6,
+  "sampling": {
+    "perClass": 3,
+    "empty": 2
+  },
+  "summary": {
+    "cases": 20,
+    "completed": 18,
+    "completedRate": 0.9,
+    "reviewPassed": 18,
+    "reviewPassRate": 0.9,
+    "numbersConsistent": 18,
+    "consistencyRate": 0.9,
+    "repairTriggered": 4,
+    "gateAutoReleased": 8,
+    "gateAutoReleaseRate": 0.4,
+    "humanApprovals": 12,
+    "durationMeanMs": 61928,
+    "durationP50Ms": 48746,
+    "durationP95Ms": 178344,
+    "wallMeanSeconds": 72.2,
+    "inputTokensMean": 12715,
+    "outputTokensMean": 1766,
+    "inputTokensTotal": 228873,
+    "outputTokensTotal": 31789,
+    "modelCallsTotal": 31
+  },
+  "cases": [
+    {
+      "image": "img1049.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Scratches"
+      ],
+      "status": "FAILED",
+      "reviewPassed": false,
+      "numbersConsistent": false,
+      "gateAutoReleased": false,
+      "reportStep": 3,
+      "detectTotal": 0,
+      "durationMs": 147013,
+      "inputTokens": 26925,
+      "outputTokens": 1719,
+      "taskId": "task_2f09a4f08228"
+    },
+    {
+      "image": "img112.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Scratches"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 14060,
+      "inputTokens": 5073,
+      "outputTokens": 918,
+      "taskId": "task_7c51456abeb4"
+    },
+    {
+      "image": "img119.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Scratches"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 2,
+      "durationMs": 68097,
+      "inputTokens": 14619,
+      "outputTokens": 1375,
+      "taskId": "task_c6cc21a035c0"
+    },
+    {
+      "image": "img1006.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Dents"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 14596,
+      "inputTokens": 5065,
+      "outputTokens": 902,
+      "taskId": "task_e2affbef4b08"
+    },
+    {
+      "image": "img1032.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Dents"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 15871,
+      "inputTokens": 5051,
+      "outputTokens": 1069,
+      "taskId": "task_237282df0d1d"
+    },
+    {
+      "image": "img1035.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Bare_Metal",
+        "Dents"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 1,
+      "durationMs": 64907,
+      "inputTokens": 13736,
+      "outputTokens": 2179,
+      "taskId": "task_fb71a37895c6"
+    },
+    {
+      "image": "img1207.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Dents",
+        "Peeling",
+        "Scratches"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": false,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 1,
+      "durationMs": 48746,
+      "inputTokens": 13033,
+      "outputTokens": 413,
+      "taskId": "task_d8ef076d4a0c"
+    },
+    {
+      "image": "img1227.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Peeling"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 3,
+      "detectTotal": 0,
+      "durationMs": 178344,
+      "inputTokens": 29779,
+      "outputTokens": 1007,
+      "taskId": "task_ebe3cabef94e"
+    },
+    {
+      "image": "img1232.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Peeling"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 24811,
+      "inputTokens": 5016,
+      "outputTokens": 1714,
+      "taskId": "task_fd4cd77ee8ca"
+    },
+    {
+      "image": "img1196.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Bare_Metal"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 1,
+      "durationMs": 42422,
+      "inputTokens": 10978,
+      "outputTokens": 3371,
+      "taskId": "task_128da571022e"
+    },
+    {
+      "image": "img1567.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Bare_Metal"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 23180,
+      "inputTokens": 6426,
+      "outputTokens": 378,
+      "taskId": "task_df0ee6c26afb"
+    },
+    {
+      "image": "img2865.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Bare_Metal",
+        "Cracks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 2,
+      "durationMs": 64051,
+      "inputTokens": 13694,
+      "outputTokens": 2388,
+      "taskId": "task_0ba16882126f"
+    },
+    {
+      "image": "img1377.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Dirty_Marks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 20276,
+      "inputTokens": 4957,
+      "outputTokens": 1461,
+      "taskId": "task_d5977a7deb2d"
+    },
+    {
+      "image": "img1630.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Dirty_Marks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 1,
+      "durationMs": 50864,
+      "inputTokens": 10885,
+      "outputTokens": 3897,
+      "taskId": "task_481e6d85cfc4"
+    },
+    {
+      "image": "img1685.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Dirty_Marks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": false,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 3,
+      "durationMs": 87482,
+      "inputTokens": 15928,
+      "outputTokens": 1769,
+      "taskId": "task_c3268ad2aaf8"
+    },
+    {
+      "image": "img1085.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Cracks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 1,
+      "durationMs": 104435,
+      "inputTokens": 17490,
+      "outputTokens": 1891,
+      "taskId": "task_2690ccbe127d"
+    },
+    {
+      "image": "img1119.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Cracks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 1,
+      "detectTotal": 1,
+      "durationMs": 81688,
+      "inputTokens": 16586,
+      "outputTokens": 3601,
+      "taskId": "task_4a18cff7101d"
+    },
+    {
+      "image": "img1128.jpg",
+      "source": "val",
+      "gtClasses": [
+        "Cracks"
+      ],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": false,
+      "reportStep": 3,
+      "detectTotal": 1,
+      "durationMs": 191901,
+      "inputTokens": 35565,
+      "outputTokens": 2156,
+      "taskId": "task_0ba9ef3e3bd4"
+    },
+    {
+      "image": "empty_01_img903.jpg",
+      "source": "empty_crop",
+      "gtClasses": [],
+      "status": "COMPLETED",
+      "reviewPassed": true,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 18969,
+      "inputTokens": 4992,
+      "outputTokens": 1300,
+      "taskId": "task_00dde6062a07"
+    },
+    {
+      "image": "empty_02_img177.jpg",
+      "source": "empty_crop",
+      "gtClasses": [],
+      "status": "FAILED",
+      "reviewPassed": false,
+      "numbersConsistent": true,
+      "gateAutoReleased": true,
+      "reportStep": 1,
+      "detectTotal": 0,
+      "durationMs": 146231,
+      "inputTokens": 25142,
+      "outputTokens": 413,
+      "taskId": "task_fb61fa8264d5"
+    }
+  ]
+}

@@ -1,0 +1,991 @@
+[
+  {
+    "image": "img1049.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Scratches"
+    ],
+    "imageId": "41524fdf172141c89db49356a1e8e76a",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 102,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_2f09a4f08228",
+    "approved": true,
+    "status": "FAILED",
+    "durationMs": 147013,
+    "inputTokens": 26925,
+    "outputTokens": 1719,
+    "modelCallCount": 3,
+    "steps": 3,
+    "repairTriggered": true,
+    "gateAutoReleased": false,
+    "reviewPassed": false,
+    "reviewFeedback": "质检报告未通过字段校验（第 3 步）",
+    "missingItems": "缺少类别：擦花；缺少类别：碰凹；缺少类别：起皮；缺少类别：漏底；缺少类别：脏点；缺少类别：裂纹；缺少处置结论（返工 / 报废）",
+    "reportStep": 3,
+    "reportLength": 626,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {}
+    },
+    "numbersConsistent": false,
+    "consistencyProblems": [
+      "Scratches 未在报告中出现",
+      "Dents 未在报告中出现",
+      "Peeling 未在报告中出现",
+      "Bare_Metal 未在报告中出现",
+      "Dirty_Marks 未在报告中出现",
+      "Cracks 未在报告中出现"
+    ],
+    "wallSeconds": 150.7
+  },
+  {
+    "image": "img112.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Scratches"
+    ],
+    "imageId": "cda2e59cb5044548b951be0d70712325",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 87.2,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_7c51456abeb4",
+    "status": "COMPLETED",
+    "durationMs": 14060,
+    "inputTokens": 5073,
+    "outputTokens": 918,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 1371,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 15.2
+  },
+  {
+    "image": "img119.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Scratches"
+    ],
+    "imageId": "70f95598abb64633a53d80e87eec97de",
+    "detect": {
+      "status": "ok",
+      "total": 2,
+      "elapsed_ms": 86.3,
+      "summary": {
+        "Scratches": {
+          "count": 2,
+          "max_conf": 0.4271
+        }
+      },
+      "summaryRaw": {
+        "擦花": {
+          "count": 2,
+          "max_conf": 0.4271
+        }
+      }
+    },
+    "taskId": "task_c6cc21a035c0",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 68097,
+    "inputTokens": 14619,
+    "outputTokens": 1375,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 371,
+    "reportNumbers": {
+      "total": 2,
+      "per_class": {
+        "Scratches": 2,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 69.4
+  },
+  {
+    "image": "img1006.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Dents"
+    ],
+    "imageId": "819a367ea630469995d50841cc0f3953",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 85.1,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_e2affbef4b08",
+    "status": "COMPLETED",
+    "durationMs": 14596,
+    "inputTokens": 5065,
+    "outputTokens": 902,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 1451,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 15.2
+  },
+  {
+    "image": "img1032.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Dents"
+    ],
+    "imageId": "5f122b2a422f45aab92d700d1bc1a214",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 74.6,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_237282df0d1d",
+    "status": "COMPLETED",
+    "durationMs": 15871,
+    "inputTokens": 5051,
+    "outputTokens": 1069,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 1701,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 18.1
+  },
+  {
+    "image": "img1035.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Bare_Metal",
+      "Dents"
+    ],
+    "imageId": "14d59c83ca634b9daba8cf7da3b3d7e4",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 89.2,
+      "summary": {
+        "Bare_Metal": {
+          "count": 1,
+          "max_conf": 0.6197
+        }
+      },
+      "summaryRaw": {
+        "漏底": {
+          "count": 1,
+          "max_conf": 0.6197
+        }
+      }
+    },
+    "taskId": "task_fb71a37895c6",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 64907,
+    "inputTokens": 13736,
+    "outputTokens": 2179,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2079,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 1,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 66.3
+  },
+  {
+    "image": "img1207.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Dents",
+      "Peeling",
+      "Scratches"
+    ],
+    "imageId": "9fd506603ff2432391ece78ae02ddaf8",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 84.3,
+      "summary": {
+        "Dents": {
+          "count": 1,
+          "max_conf": 0.2548
+        }
+      },
+      "summaryRaw": {
+        "碰凹": {
+          "count": 1,
+          "max_conf": 0.2548
+        }
+      }
+    },
+    "taskId": "task_d8ef076d4a0c",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 48746,
+    "inputTokens": 13033,
+    "outputTokens": 413,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 400,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 1,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 51.3
+  },
+  {
+    "image": "img1227.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Peeling"
+    ],
+    "imageId": "e0675caf6d6243e2972cf26dd24fa344",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 85.7,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_ebe3cabef94e",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 178344,
+    "inputTokens": 29779,
+    "outputTokens": 1007,
+    "modelCallCount": 3,
+    "steps": 3,
+    "repairTriggered": true,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 3 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 3,
+    "reportLength": 566,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 180.7
+  },
+  {
+    "image": "img1232.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Peeling"
+    ],
+    "imageId": "44710f22d6c54a43867f9f3514f6e95e",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 86.6,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_fd4cd77ee8ca",
+    "status": "COMPLETED",
+    "durationMs": 24811,
+    "inputTokens": 5016,
+    "outputTokens": 1714,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2073,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 27.2
+  },
+  {
+    "image": "img1196.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Bare_Metal"
+    ],
+    "imageId": "698df3d9c7d847bc9499b02d4e538cad",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 84,
+      "summary": {
+        "Bare_Metal": {
+          "count": 1,
+          "max_conf": 0.4316
+        }
+      },
+      "summaryRaw": {
+        "漏底": {
+          "count": 1,
+          "max_conf": 0.4316
+        }
+      }
+    },
+    "taskId": "task_128da571022e",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 42422,
+    "inputTokens": 10978,
+    "outputTokens": 3371,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2047,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 1,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 45.2
+  },
+  {
+    "image": "img1567.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Bare_Metal"
+    ],
+    "imageId": "66ed8514fcf94a978946286a971ad9e5",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 78.3,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_df0ee6c26afb",
+    "status": "COMPLETED",
+    "durationMs": 23180,
+    "inputTokens": 6426,
+    "outputTokens": 378,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 572,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 24.2
+  },
+  {
+    "image": "img2865.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Bare_Metal",
+      "Cracks"
+    ],
+    "imageId": "d52578afcf224c699a1459e1dbf42ba5",
+    "detect": {
+      "status": "ok",
+      "total": 2,
+      "elapsed_ms": 82.4,
+      "summary": {
+        "Cracks": {
+          "count": 1,
+          "max_conf": 0.8182
+        },
+        "Bare_Metal": {
+          "count": 1,
+          "max_conf": 0.541
+        }
+      },
+      "summaryRaw": {
+        "裂纹": {
+          "count": 1,
+          "max_conf": 0.8182
+        },
+        "漏底": {
+          "count": 1,
+          "max_conf": 0.541
+        }
+      }
+    },
+    "taskId": "task_0ba16882126f",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 64051,
+    "inputTokens": 13694,
+    "outputTokens": 2388,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2785,
+    "reportNumbers": {
+      "total": 2,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 1,
+        "Dirty_Marks": 0,
+        "Cracks": 1
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 66.4
+  },
+  {
+    "image": "img1377.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Dirty_Marks"
+    ],
+    "imageId": "0dbdc5082c934e4b9c60448f6b7153c3",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 86.6,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_d5977a7deb2d",
+    "status": "COMPLETED",
+    "durationMs": 20276,
+    "inputTokens": 4957,
+    "outputTokens": 1461,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2204,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 21.2
+  },
+  {
+    "image": "img1630.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Dirty_Marks"
+    ],
+    "imageId": "77e5d2e26811469caa9d96d3dbf874c8",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 88,
+      "summary": {
+        "Dirty_Marks": {
+          "count": 1,
+          "max_conf": 0.4563
+        }
+      },
+      "summaryRaw": {
+        "脏点": {
+          "count": 1,
+          "max_conf": 0.4563
+        }
+      }
+    },
+    "taskId": "task_481e6d85cfc4",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 50864,
+    "inputTokens": 10885,
+    "outputTokens": 3897,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2147,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 1,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 51.3
+  },
+  {
+    "image": "img1685.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Dirty_Marks"
+    ],
+    "imageId": "79e25fac6caf4c9f939699f0be62c14b",
+    "detect": {
+      "status": "ok",
+      "total": 3,
+      "elapsed_ms": 91.6,
+      "summary": {
+        "Dirty_Marks": {
+          "count": 2,
+          "max_conf": 0.527
+        },
+        "Peeling": {
+          "count": 1,
+          "max_conf": 0.4944
+        }
+      },
+      "summaryRaw": {
+        "脏点": {
+          "count": 2,
+          "max_conf": 0.527
+        },
+        "起皮": {
+          "count": 1,
+          "max_conf": 0.4944
+        }
+      }
+    },
+    "taskId": "task_c3268ad2aaf8",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 87482,
+    "inputTokens": 15928,
+    "outputTokens": 1769,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 496,
+    "reportNumbers": {
+      "total": 3,
+      "per_class": {
+        "Peeling": 1,
+        "Dirty_Marks": 2
+      }
+    },
+    "numbersConsistent": false,
+    "consistencyProblems": [
+      "Scratches 未在报告中出现",
+      "Dents 未在报告中出现",
+      "Bare_Metal 未在报告中出现",
+      "Cracks 未在报告中出现"
+    ],
+    "wallSeconds": 90.4
+  },
+  {
+    "image": "img1085.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Cracks"
+    ],
+    "imageId": "cb3425b436344cb4a4d9cb475a4d5539",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 91,
+      "summary": {
+        "Cracks": {
+          "count": 1,
+          "max_conf": 0.8368
+        }
+      },
+      "summaryRaw": {
+        "裂纹": {
+          "count": 1,
+          "max_conf": 0.8368
+        }
+      }
+    },
+    "taskId": "task_2690ccbe127d",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 104435,
+    "inputTokens": 17490,
+    "outputTokens": 1891,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 546,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 1
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 105.4
+  },
+  {
+    "image": "img1119.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Cracks"
+    ],
+    "imageId": "a07bd833af07431991977f29358d64b1",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 90.8,
+      "summary": {
+        "Cracks": {
+          "count": 1,
+          "max_conf": 0.8213
+        }
+      },
+      "summaryRaw": {
+        "裂纹": {
+          "count": 1,
+          "max_conf": 0.8213
+        }
+      }
+    },
+    "taskId": "task_4a18cff7101d",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 81688,
+    "inputTokens": 16586,
+    "outputTokens": 3601,
+    "modelCallCount": 2,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 2431,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 1
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 84.4
+  },
+  {
+    "image": "img1128.jpg",
+    "source": "val",
+    "gt_classes": [
+      "Cracks"
+    ],
+    "imageId": "6de2641a4974493aa46246ab0b1e9d15",
+    "detect": {
+      "status": "ok",
+      "total": 1,
+      "elapsed_ms": 96.9,
+      "summary": {
+        "Cracks": {
+          "count": 1,
+          "max_conf": 0.8465
+        }
+      },
+      "summaryRaw": {
+        "裂纹": {
+          "count": 1,
+          "max_conf": 0.8465
+        }
+      }
+    },
+    "taskId": "task_0ba9ef3e3bd4",
+    "approved": true,
+    "status": "COMPLETED",
+    "durationMs": 191901,
+    "inputTokens": 35565,
+    "outputTokens": 2156,
+    "modelCallCount": 3,
+    "steps": 3,
+    "repairTriggered": true,
+    "gateAutoReleased": false,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 3 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 3,
+    "reportLength": 994,
+    "reportNumbers": {
+      "total": 1,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 1
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 192.6
+  },
+  {
+    "image": "empty_01_img903.jpg",
+    "source": "empty_crop",
+    "gt_classes": [],
+    "imageId": "5b1e2fbdc35f45cabac616ffcea6e925",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 67.8,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_00dde6062a07",
+    "status": "COMPLETED",
+    "durationMs": 18969,
+    "inputTokens": 4992,
+    "outputTokens": 1300,
+    "modelCallCount": 1,
+    "steps": 2,
+    "repairTriggered": false,
+    "gateAutoReleased": true,
+    "reviewPassed": true,
+    "reviewFeedback": "质检报告通过字段校验（第 1 步）：6 类齐全、含总数与置信度、处置结论合规",
+    "missingItems": "",
+    "reportStep": 1,
+    "reportLength": 1789,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 21.2
+  },
+  {
+    "image": "empty_02_img177.jpg",
+    "source": "empty_crop",
+    "gt_classes": [],
+    "imageId": "18b84f3bf6de4151b2985cf24cd4620f",
+    "detect": {
+      "status": "ok",
+      "total": 0,
+      "elapsed_ms": 65.1,
+      "summary": {},
+      "summaryRaw": {}
+    },
+    "taskId": "task_fb61fa8264d5",
+    "status": "FAILED",
+    "durationMs": 146231,
+    "inputTokens": 25142,
+    "outputTokens": 413,
+    "modelCallCount": 2,
+    "steps": 3,
+    "repairTriggered": true,
+    "gateAutoReleased": true,
+    "reviewPassed": false,
+    "reviewFeedback": "质检报告未通过字段校验（第 1 步）",
+    "missingItems": "空检出报告不得出现「合格」；空检出报告不得出现「放行」",
+    "reportStep": 1,
+    "reportLength": 546,
+    "reportNumbers": {
+      "total": 0,
+      "per_class": {
+        "Scratches": 0,
+        "Dents": 0,
+        "Peeling": 0,
+        "Bare_Metal": 0,
+        "Dirty_Marks": 0,
+        "Cracks": 0
+      }
+    },
+    "numbersConsistent": true,
+    "consistencyProblems": [],
+    "wallSeconds": 147.6
+  }
+]

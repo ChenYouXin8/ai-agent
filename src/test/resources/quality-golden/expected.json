@@ -24,5 +24,11 @@
     "missingContains": [
       "合格"
     ]
+  },
+  {
+    "file": "empty-negation.md",
+    "note": "真实报告：空检出并写明「不代表合格/全文无合格字样」（曾误判违规）",
+    "passed": true,
+    "missingContains": []
   }
 ]

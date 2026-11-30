@@ -104,6 +104,24 @@ D:\projectt\chen-ai-agent\start-local.cmd
 
 Redis(6379) 没起不影响：分布式锁 fail-closed，单机模式走本地队列。
 
+### 换模型（OpenAI 兼容网关）
+
+模型只由 `application-local.yml` 的三个字段决定，代码不动：
+
+```yaml
+spring.ai.openai.base-url: https://<网关域名>/v1
+spring.ai.openai.api-key:  <key>
+spring.ai.openai.chat.options.model: <模型名>
+```
+
+**两个必须知道的坑**
+
+1. **base-url 要带 `/v1`**。Spring AI 只在 base-url 后追加 `/chat/completions`，不会补 `/v1` 前缀。写成 `https://网关:2300` 会得到 `404 {"detail":"Not Found"}`——这个 404 来自网关的 FastAPI 默认路由，不是模型不存在，很容易误判。
+2. **聚合网关通常没有 `/v1/embeddings`**。Chroma 向量记忆依赖 embedding，缺失时 `TaskMemoryService` 的 add/search 都会抛异常，但两处都有 catch，降级为「只写本地 Markdown」，质检链路不受影响（已实测）。
+
+另外，网关的模型别名不一定等于官方名。例如请求 `Qwen/Qwen3.8-Flash-Next-Uncensored` 会返回
+`The model ... does not exist. Valid aliases: Qwen/Qwen3.8-Flash-Next`——**别名错误时网关会直接把可用别名告诉你**，按提示改即可。
+
 ---
 
 ## 6. 当前限制（写简历前必须知道）

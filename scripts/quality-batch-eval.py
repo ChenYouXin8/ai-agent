@@ -132,18 +132,30 @@ def pick_report_step(task: dict) -> dict | None:
 
 
 def parse_report(report: str) -> dict:
+    # 先剥掉代码块：模型常把工具原始 JSON 贴进报告，里面的 "class":"脏点","conf":0.4563
+    # 会被「类别 + 数字」的正则误当成数量（实测把 1 处脏点解析成 4563）
+    cleaned = re.sub(r"```[\s\S]*?```", "", report)
+    cleaned = "\n".join(
+        line for line in cleaned.splitlines()
+        if not any(marker in line for marker in ('"bbox":', '"status":', '"summary":'))
+    )
+
     total = None
-    match = re.search(r"检出总数[^0-9]{0,12}(\d+)", report)
+    match = re.search(r"检出总数[^0-9]{0,12}(\d+)", cleaned)
     if match:
         total = int(match.group(1))
 
     per_class = {}
     for key, label in CLASSES:
-        # 兼容「擦花 (Scratches): 1 个」「擦花：1 个」「- **擦花**: 1 个」
-        pattern = re.compile(rf"{label}[^\n]{{0,24}}?(\d+)\s*个")
-        hit = pattern.search(report)
-        if hit:
-            per_class[key] = int(hit.group(1))
+        # 两轮匹配，优先级从强到弱：
+        #   ① 「N 个」——最可靠的写法，模型叙述工具调用时不会带这个量词
+        #   ② 表格「| 擦花 | 1 |」、紧凑「擦花 0/0.00」——无「个」，但也不能不认
+        # 先强后弱可以避免把「裂纹 conf = 0.8465」这类叙述当成数量（实测把 1 个解析成 8465）
+        count_match = re.search(rf"{label}[^\n]{{0,24}}?(\d+)\s*个", cleaned)
+        if not count_match:
+            count_match = re.search(rf"{label}[^\n]{{0,24}}?(\d+)\s*(?:/|\||、|，|,|\s*$)", cleaned)
+        if count_match:
+            per_class[key] = int(count_match.group(1))
     return {"total": total, "per_class": per_class}
 
 

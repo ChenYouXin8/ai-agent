@@ -129,4 +129,23 @@ class QualityReportValidatorTest {
         assertFalse(decision.passed());
         assertTrue(decision.missingItems().contains("合格"), decision.missingItems());
     }
+
+    @Test
+    void negatedMentionsNextToConclusionAreIgnored() {
+        // 真实模型会写成「- 处置结论：未检出…（空检不代表可免检流转）」+「- 全文无「合格」「放行」字样」
+        String report = EMPTY_REPORT.replace("未检出缺陷，建议人工抽样确认",
+                "**未检出缺陷，建议人工抽样确认**（空检不代表可免检流转，需人工兜底）\n- 全文无「合格」「放行」字样");
+        ReviewDecision decision = validator.validate(taskWith(step(1, report)));
+        assertTrue(decision.passed(), decision.feedback() + " / " + decision.missingItems());
+    }
+
+    @Test
+    void affirmedWordInSameParagraphStillFails() {
+        // 否定词在别处、禁词本身被肯定使用，仍要拦下
+        String report = EMPTY_REPORT.replace("未检出缺陷，建议人工抽样确认",
+                "**未检出缺陷**（不代表无需复核），本批次判定合格");
+        ReviewDecision decision = validator.validate(taskWith(step(1, report)));
+        assertFalse(decision.passed());
+        assertTrue(decision.missingItems().contains("合格"), decision.missingItems());
+    }
 }
