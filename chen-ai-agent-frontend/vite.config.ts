@@ -52,6 +52,23 @@ export default defineConfig((env) => {
       commonjsOptions: {
         ignoreTryCatch: false,
       },
+      rollupOptions: {
+        output: {
+          // 将体积较大的第三方依赖拆分为独立 chunk，避免主 chunk 超过 500 kB 告警阈值
+          manualChunks(id) {
+            if (!id.includes('node_modules'))
+              return
+            const normalized = id.replace(/\\/g, '/')
+            if (/node_modules\/(naive-ui|vueuc|seemingly|treemate|vooks|vdirs|evtd|css-render|@css-render)\//.test(normalized))
+              return 'naive-ui'
+            if (/node_modules\/(markdown-it|markdown-it-link-attributes|katex|@vscode|highlight\.js|mermaid|mermaid-it-markdown|html-to-image)\//.test(normalized))
+              return 'markdown-vendor'
+            if (/node_modules\/(vue|vue-router|pinia|vue-i18n|vue-demi|@vue|@intlify)\//.test(normalized))
+              return 'vue-vendor'
+            return 'vendor'
+          },
+        },
+      },
     },
   }
 })
