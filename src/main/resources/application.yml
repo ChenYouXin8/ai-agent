@@ -122,6 +122,8 @@ chenmanus:
     redis-enabled: ${CHENMANUS_REDIS_ENABLED:false}
     key: ${CHENMANUS_QUEUE_KEY:chenmanus:tasks}
     poll-ms: ${CHENMANUS_QUEUE_POLL_MS:250}
+    # 单实例并行处理的任务数（独立线程池大小）；拉取与执行解耦，互不阻塞
+    worker-threads: ${CHENMANUS_QUEUE_WORKER_THREADS:4}
   lock:
     redis-enabled: ${CHENMANUS_REDIS_ENABLED:false}
   runtime:
