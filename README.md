@@ -64,7 +64,7 @@ CI 跑不了真评测（没 GPU、没 Key、没额度），所以把评测**结�
 - **并发调度**：Semaphore + 自定义线程池，多角色子 Agent 经 Handoff 交接
 - **审核补救**：Reviewer 验收未过自动补救一轮，仍不过进死信队列，可由管理员重放
 - **实时事件流**：SSE 推送全生命周期事件，断线自动重放历史
-- **任务记忆**：Markdown + Chroma 双层，向量检索不可用时降级为本地文件
+- **任务记忆**：Markdown + Chroma 双层；启动时强依赖 Chroma（不可用则启动失败），运行期向量写入/检索失败时回落到本地 Markdown 文件
 - **制品管理**：PDF 与下载文件统一登记，支持预览与下载
 - **可观测**：Actuator 健康检查（含数据库与 Chroma）、任务审计、Token / 耗时 / 成本指标
 
@@ -93,11 +93,11 @@ CI 跑不了真评测（没 GPU、没 Key、没额度），所以把评测**结�
 | 语言 / 运行时 | Java | 21 |
 | 后端框架 | Spring Boot | 4.1.0 |
 | AI 框架 | Spring AI（OpenAI 兼容协议接入 DashScope） | 2.0.0 |
-| 大模型 / Embedding | 通义千问 qwen-max / text-embedding-v3 | dashscope-sdk 2.22.27 |
+| 大模型 / Embedding | 通义千问 qwen-max / text-embedding-v3 | OpenAI 兼容协议 |
 | 数据库 | H2（本地默认）/ PostgreSQL（生产） | 随 Spring Boot |
-| 向量库 | Chroma | 1.x（HTTP API） |
+| 向量库 | Chroma | 1.0.0（HTTP API v2） |
 | 缓存 / 队列 | Redis（可选，分布式锁与队列） | - |
-| 工具 | Hutool、SpringDoc OpenAPI、Kryo、iText | 5.8.46 / 3.1.1 等 |
+| 工具 | Hutool、SpringDoc OpenAPI、iText | 5.8.46 / 3.1.1 等 |
 | 前端 | Vue 3、Vite 4、TypeScript、Naive UI、Pinia、Tailwind CSS | Vue 3.2 / Vite 4 |
 | 部署 | Docker、docker-compose | - |
 
@@ -226,7 +226,7 @@ chen-ai-agent/
 │   ├── application-oauth2.yml           # OAuth2 生产 profile
 │   ├── mcp-servers.example.json         # MCP 服务配置模板
 │   └── schema.sql                       # 数据库建表脚本
-├── src/test/            # 单元测试（真实 LLM 集成测试 ChenManusTest 默认排除）
+├── src/test/            # 单元测试（ChenManusTest 为真实 LLM 集成测试，POM 默认排除）
 ├── chen-ai-agent-frontend/             # Vue 3 前端
 │   └── src/
 │       ├── api/tasks.ts                # 任务接口与 SSE 封装
@@ -247,11 +247,12 @@ chen-ai-agent/
 
 - **JDK 21**（必须，项目使用 Java 21）
 - **Node.js 18+**（开发环境使用 Node 22 验证）
-- **ChromaDB**（向量记忆，需本地启动；未启动时应用仍可运行，向量记忆降级）
+- **ChromaDB（必需，必须在后端启动前运行）**：`TaskMemoryService` 构造器强依赖 `VectorStore`，Chroma 自动配置的 `afterPropertiesSet` 会在启动阶段直接发起 HTTP 请求；Chroma 不可达时应用会**启动失败**（实测报错 `Connection refused: 127.0.0.1:8000`），不会降级为本地文件继续启动。单元测试能离线通过，是因为 `ChenAiAgentApplicationTests` 显式排除了 Chroma 自动配置并注入 `SimpleVectorStore`，不代表生产启动路径。
   ```bash
   pip install chromadb
   chroma run --host 127.0.0.1 --port 8000 --path ./.chroma
   ```
+  > 版本要求：Spring AI 2.0 使用 `/api/v2`，需要 Chroma ≥ 0.6.0（0.5.x 不支持该路径）。docker-compose 固定 `chromadb/chroma:1.0.0`，健康检查为 `GET /api/v2/heartbeat`；该版本组合依据官方文档与镜像内容核对，未在本仓库环境实际启动容器验证。
 - **通义千问 API Key**（DashScope，OpenAI 兼容模式）
 
 ### 1. 准备后端配置
@@ -270,7 +271,7 @@ $env:AI_DASHSCOPE_API_KEY = "sk-你的DashScope Key"
 $env:SEARCH_API_KEY = "你的 searchapi.io Key"
 ```
 
-> 主配置 `application.yml` 中所有密钥均为环境变量占位，未配置时应用使用占位值启动（仅保证冒烟测试可用，真实任务必须配置有效 Key）。
+> 主配置 `application.yml` 中所有密钥均为环境变量占位，未配置时应用使用占位值启动（仅保证冒烟测试可用，真实任务必须配置有效 Key）。但这只影响模型调用，**不改变 Chroma 的启动前置条件**：后端启动时 Chroma 必须可达，否则启动失败。
 
 ### 2. 启动 Chroma（终端 1）
 
@@ -373,8 +374,11 @@ $env:CHENMANUS_REDIS_ENABLED = "true"
 ## 测试
 
 ```bash
-# 全部单元测试（自动排除需要真实 LLM 的 ChenManusTest）
-.\mvnw.cmd test "-Dtest=!ChenManusTest"
+# 离线单元测试（默认行为）：pom.xml 已排除 ChenManusTest
+.\mvnw.cmd test
+
+# 显式运行真实 LLM 集成测试（会产生费用；-Dtest 会覆盖 pom 中的 excludes）
+.\mvnw.cmd test "-Dtest=ChenManusTest"
 
 # 前端类型检查与构建
 cd chen-ai-agent-frontend
@@ -382,13 +386,16 @@ npm run type-check
 npm run build
 ```
 
-`ChenManusTest` 是真实调用大模型的集成测试（local profile），需要有效 Key，默认不纳入常规测试。
+`pom.xml` 的 surefire `excludes` 已默认排除 `ChenManusTest`，因此直接执行 `.\mvnw.cmd test` 不会触发真实模型调用。需要运行它时显式加 `-Dtest=ChenManusTest`（Surefire 的 `test` 参数会覆盖 `excludes`），并先配置有效的 `AI_DASHSCOPE_API_KEY`；该测试自身排除了 Chroma 自动配置，无需启动 Chroma，但仍会联网并产生费用。CI 见 `.github/workflows/ci.yml`。
 
 ---
 
 ## Docker 部署
 
 - `docker-compose up -d`：启动 PostgreSQL、Redis、Chroma、后端与前端（生产构建）。
+  - **必须先设置 `API_KEY`**：compose 使用 `${API_KEY:?...}` 强制校验，未设置会直接报错退出，避免 legacy 模式在空 Key 下放行任务 / 上传 / 质检接口。
+  - 后端与前端端口默认只发布到宿主机回环地址（`127.0.0.1:8123`、`127.0.0.1:5173`），局域网无法直接访问；需要对外提供服务时，请显式调整端口绑定并另配鉴权与反向代理。
+  - `backend` 通过 `SPRING_AI_VECTORSTORE_CHROMA_CLIENT_HOST=http://chroma` / `..._PORT=8000` 连接 compose 内的 `chroma` 服务（容器内的 `127.0.0.1` 不可用）；`depends_on` 已配置 `condition: service_healthy`，后端会等 Chroma 的 `/api/v2/heartbeat` 健康检查通过后再启动。
 - 仅后端：`docker build -t chen-ai-agent .`
 - 仅前端：`docker build -f Dockerfile.frontend -t chen-ai-agent-frontend ./chen-ai-agent-frontend`
 - 生产环境使用 `--spring.profiles.active=oauth2` 并配置 OIDC 发行方、受众与 `CHENMANUS_LEGACY_ADMIN_TOKEN`。
@@ -400,7 +407,7 @@ npm run build
 ## 安全与多租户
 
 - 每个请求携带 `tenantId` / `userId` / `sessionId`（`X-Tenant-Id` 等请求头或查询参数），任务、事件、制品均按身份隔离。
-- **legacy 模式**：可选全局 Bearer Token（`API_KEY`）；管理接口需 `X-Admin-Token`（`CHENMANUS_LEGACY_ADMIN_TOKEN`）。
+- **legacy 模式**：全局 Bearer Token（`API_KEY`）；为空时本机直接启动不鉴权，docker-compose 默认强制要求非空。管理接口需 `X-Admin-Token`（`CHENMANUS_LEGACY_ADMIN_TOKEN`，未配置时管理接口关闭）。
 - **oauth2 模式**：Spring Security 资源服务器校验 JWT，按角色限制管理接口。
 - 制品访问限制在 `CHENMANUS_ARTIFACT_ALLOWED_ROOT` 内，防止路径穿越。
 - 终端执行、发布、购买、支付等动作受审批策略约束，必须人工确认。

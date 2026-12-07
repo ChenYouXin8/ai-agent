@@ -36,17 +36,24 @@ services:
 
   # ---------- 3. Chroma vector database ----------
   chroma:
-    image: chromadb/chroma:0.5.15
+    # Spring AI 2.0 的 Chroma 客户端走 /api/v2（tenant/database/collection），
+    # /api/v2 自 Chroma 0.6.0 起提供；这里采用 Spring AI 2.0 官方文档示例的 1.0.0。
+    image: chromadb/chroma:1.0.0
     container_name: chen-ai-agent-chroma
     ports:
       - "8000:8000"
     volumes:
-      - ./data/chroma:/chroma/chroma/.chromadb
-    environment:
-      IS_PERSISTENT: "TRUE"
+      # Chroma 1.x（Rust 版）默认持久化目录为 /data（0.x 的 /chroma/chroma 已变更）
+      - ./data/chroma:/data
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/heartbeat"]
+      # 1.x 镜像基于 debian，不含 curl/wget；用 bash 内建 /dev/tcp 请求 /api/v2/heartbeat。
+      test:
+        - CMD-SHELL
+        - >-
+          bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000 &&
+          printf "GET /api/v2/heartbeat HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n" >&3 &&
+          head -n 1 <&3 | grep -q "200"'
       interval: 30s
       timeout: 10s
       retries: 5
@@ -59,10 +66,14 @@ services:
       dockerfile: Dockerfile
     container_name: chen-ai-agent-backend
     ports:
-      - "8123:8123"
+      # 默认只绑定宿主机回环地址，不把后端直接暴露到局域网
+      - "127.0.0.1:8123:8123"
     environment:
       AI_DASHSCOPE_API_KEY: "${AI_DASHSCOPE_API_KEY}"
-      API_KEY: "${API_KEY:-}"
+      # 强制设置 API_KEY：legacy 模式在 API_KEY 为空时会放行全部任务/上传/质检接口，
+      # 这里用 :? 让 docker compose 在未设置时直接报错退出，杜绝默认无鉴权启动。
+      # 使用 oauth2 模式时该变量不参与鉴权，但仍需随便设置一个非空值以满足 compose 校验。
+      API_KEY: "${API_KEY:?API_KEY 必须设置：legacy 模式全局 Bearer Token，例如 export API_KEY=<强随机令牌>}"
       SEARCH_API_KEY: "${SEARCH_API_KEY:-}"
       SPRING_PROFILES_ACTIVE: "${SPRING_PROFILES_ACTIVE:-local}"
       DATABASE_URL: "jdbc:postgresql://postgres:5432/chenmanus"
@@ -70,6 +81,11 @@ services:
       DATABASE_PASSWORD: "${POSTGRES_PASSWORD:-chenmanus}"
       DATABASE_DRIVER: "org.postgresql.Driver"
       REDIS_URL: "redis://redis:6379"
+      # Chroma 连接：容器内的 127.0.0.1 指向 backend 自己，必须指向 compose 服务名 chroma。
+      # 这是 Spring Boot 对 spring.ai.vectorstore.chroma.client.host/port 的标准环境变量映射，
+      # 优先级高于 application.yml，因此无需改动共享的 yml（本地运行仍用 127.0.0.1）。
+      SPRING_AI_VECTORSTORE_CHROMA_CLIENT_HOST: "http://chroma"
+      SPRING_AI_VECTORSTORE_CHROMA_CLIENT_PORT: "8000"
       CHENMANUS_REDIS_ENABLED: "${CHENMANUS_REDIS_ENABLED:-true}"
       CHENMANUS_LEGACY_ADMIN_TOKEN: "${CHENMANUS_LEGACY_ADMIN_TOKEN:-}"
       CHENMANUS_QUEUE_KEY: "chenmanus:tasks"
@@ -103,7 +119,8 @@ services:
       dockerfile: Dockerfile.frontend
     container_name: chen-ai-agent-frontend
     ports:
-      - "5173:80"
+      # 前端 nginx 会把 /api 反代到 backend，同样只绑定宿主机回环地址
+      - "127.0.0.1:5173:80"
     depends_on:
       - backend
     restart: unless-stopped
