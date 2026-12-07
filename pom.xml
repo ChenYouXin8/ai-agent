@@ -20,7 +20,6 @@
     <properties>
         <java.version>21</java.version>
         <spring-ai.version>2.0.0</spring-ai.version>
-        <spring-ai-dashscope.version>2.0.0</spring-ai-dashscope.version>
     </properties>
     <dependencies>
         <dependency>
@@ -66,25 +65,10 @@
             <version>3.1.1</version>
         </dependency>
         <dependency>
-            <groupId>com.alibaba</groupId>
-            <artifactId>dashscope-sdk-java</artifactId>
-            <version>2.22.27</version>
-        </dependency>
-        <dependency>
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
             <version>1.18.46</version>
-        </dependency>
-        <dependency>
-            <groupId>com.github.victools</groupId>
-            <artifactId>jsonschema-generator</artifactId>
-            <version>5.0.0</version>
-        </dependency>
-        <dependency>
-            <groupId>com.esotericsoftware</groupId>
-            <artifactId>kryo</artifactId>
-            <version>5.6.2</version>
         </dependency>
         <dependency>
             <groupId>com.itextpdf</groupId>
@@ -109,15 +93,7 @@
         </dependency>
         <dependency>
             <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-markdown-document-reader</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
             <artifactId>spring-ai-vector-store</artifactId>
-        </dependency>
-        <dependency>
-            <groupId>org.springframework.ai</groupId>
-            <artifactId>spring-ai-rag</artifactId>
         </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
@@ -201,6 +177,21 @@
                         </configuration>
                     </execution>
                 </executions>
+            </plugin>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <!--
+                        默认 mvn test 排除 ChenManusTest：它会用 local profile 真实调用 qwen-max 并产生费用。
+                        显式运行方式：mvnw test -Dtest=ChenManusTest
+                        （Surefire 的 test 参数会覆盖这里的 excludes；运行前需配置有效 AI_DASHSCOPE_API_KEY，
+                        ChenManusTest 自身已排除 Chroma 自动配置，因此无需启动 Chroma。）
+                    -->
+                    <excludes>
+                        <exclude>**/ChenManusTest.java</exclude>
+                    </excludes>
+                </configuration>
             </plugin>
         </plugins>
     </build>
