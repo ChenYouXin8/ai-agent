@@ -5,6 +5,7 @@ import cn.hutool.json.JSONUtil;
 import io.github.chenyouxin8.chenaiagent.common.ApiResponse;
 import io.github.chenyouxin8.chenaiagent.quality.QualityImageStore;
 import io.github.chenyouxin8.chenaiagent.task.ApprovalStatus;
+import io.github.chenyouxin8.chenaiagent.task.ArtifactAccessService;
 import io.github.chenyouxin8.chenaiagent.task.ChenTask;
 import io.github.chenyouxin8.chenaiagent.task.RequestIdentityService;
 import io.github.chenyouxin8.chenaiagent.task.TaskManager;
@@ -51,6 +52,7 @@ public class QualityInspectionController {
     private final RequestIdentityService identityService;
     private final QualityImageStore imageStore;
     private final DefectDetectionTool defectDetectionTool;
+    private final ArtifactAccessService artifactAccessService;
 
     public QualityInspectionController(TaskManager taskManager,
                                        TaskRuntimeService runtime,
@@ -58,7 +60,8 @@ public class QualityInspectionController {
                                        TaskQuotaService quotaService,
                                        RequestIdentityService identityService,
                                        QualityImageStore imageStore,
-                                       DefectDetectionTool defectDetectionTool) {
+                                       DefectDetectionTool defectDetectionTool,
+                                       ArtifactAccessService artifactAccessService) {
         this.taskManager = taskManager;
         this.runtime = runtime;
         this.scopeService = scopeService;
@@ -66,6 +69,7 @@ public class QualityInspectionController {
         this.identityService = identityService;
         this.imageStore = imageStore;
         this.defectDetectionTool = defectDetectionTool;
+        this.artifactAccessService = artifactAccessService;
     }
 
     /**
@@ -76,7 +80,10 @@ public class QualityInspectionController {
      * 前端不需要接触任何服务器路径。
      */
     @PostMapping(value = "/upload", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
-    public ApiResponse<UploadView> upload(@RequestPart("file") MultipartFile file) {
+    public ApiResponse<UploadView> upload(@RequestPart("file") MultipartFile file, HttpServletRequest httpRequest) {
+        // 写盘入口必须与其它接口使用同一套身份校验：oauth2 校验已认证身份，
+        // legacy 配置身份令牌后校验 X-Identity-Token，未配置时保持本机单用户兼容
+        identityService.requireIdentity(httpRequest);
         try {
             QualityImageStore.StoredImage stored = imageStore.save(file);
             return ApiResponse.ok(new UploadView(
@@ -110,7 +117,8 @@ public class QualityInspectionController {
      * <p>与 Agent 链路共用同一个工具实现，保证「前端看到的框」与「报告里的数字」同源。
      */
     @PostMapping("/detect")
-    public ApiResponse<JSONObject> detect(@RequestBody DetectRequest request) {
+    public ApiResponse<JSONObject> detect(@RequestBody DetectRequest request, HttpServletRequest httpRequest) {
+        identityService.requireIdentity(httpRequest);
         if (request == null) {
             return ApiResponse.badRequest("请求体不能为空");
         }
@@ -129,6 +137,7 @@ public class QualityInspectionController {
 
     @PostMapping("/inspect")
     public ApiResponse<ChenTask> inspect(@RequestBody InspectRequest request, HttpServletRequest httpRequest) {
+        identityService.requireIdentity(httpRequest);
         if (request == null) {
             return ApiResponse.badRequest("请求体不能为空");
         }
@@ -160,13 +169,22 @@ public class QualityInspectionController {
         return ApiResponse.ok(task);
     }
 
-    /** imageId 优先（前端上传场景），其次才是手工填写的绝对路径（本机调试场景）。 */
+    /**
+     * imageId 优先（前端上传场景），其次才是手工填写的路径（本机调试场景）。
+     *
+     * <p>手工路径不在上传目录内，必须落在产物允许根目录（chenmanus.artifacts.allowed-root，默认 ./data）
+     * 下：绝对路径越界、{@code ../} 目录穿越、指向非普通文件一律拒绝，避免把服务器任意文件交给检测服务。
+     */
     private String resolveImagePath(String imageId, String imagePath) {
         if (imageId != null && !imageId.isBlank()) {
             return imageStore.resolve(imageId.trim()).toString();
         }
         if (imagePath != null && !imagePath.isBlank()) {
-            return imagePath.trim();
+            try {
+                return artifactAccessService.resolveWithinRoot(imagePath.trim()).toString();
+            } catch (IllegalArgumentException e) {
+                throw new IllegalArgumentException("imagePath 必须位于允许的产物目录内：" + e.getMessage());
+            }
         }
         return null;
     }

@@ -8,6 +8,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -35,5 +36,25 @@ class ArtifactAccessServiceTest {
         } finally {
             Files.deleteIfExists(outside);
         }
+    }
+
+    @Test
+    void resolveWithinRootAcceptsFilesInsideRoot(@TempDir Path root) throws Exception {
+        Path inside = root.resolve("image.jpg");
+        Files.writeString(inside, "content", StandardCharsets.UTF_8);
+        ArtifactAccessService service = new ArtifactAccessService(root.toString());
+
+        assertEquals(inside.toRealPath(), service.resolveWithinRoot(inside.toString()));
+    }
+
+    @Test
+    void resolveWithinRootRejectsTraversalAndOutsideAbsolutePaths(@TempDir Path parent) throws Exception {
+        Path root = Files.createDirectory(parent.resolve("data"));
+        Path outside = Files.writeString(parent.resolve("secret.txt"), "secret", StandardCharsets.UTF_8);
+        ArtifactAccessService service = new ArtifactAccessService(root.toString());
+
+        assertThrows(IllegalArgumentException.class, () -> service.resolveWithinRoot(outside.toString()));
+        assertThrows(IllegalArgumentException.class,
+                () -> service.resolveWithinRoot(root.resolve("../secret.txt").toString()));
     }
 }
