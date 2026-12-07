@@ -111,7 +111,7 @@ Redis(6379) 没起不影响：分布式锁 fail-closed，单机模式走本地�
 ```dotenv
 AI_BASE_URL=https://<网关域名>/v1
 AI_MODEL=<模型名>
-AI_API_KEY=<key>
+AI_DASHSCOPE_API_KEY=<key>
 ```
 
 **两个必须知道的坑**

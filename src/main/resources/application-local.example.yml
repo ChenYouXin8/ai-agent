@@ -21,7 +21,7 @@ spring:
     openai:
       # base-url 必须带 /v1：Spring AI 只追加 /chat/completions，不补 /v1 前缀
       base-url: ${AI_BASE_URL:https://dashscope.aliyuncs.com/compatible-mode/v1}
-      api-key: ${AI_API_KEY:}
+      api-key: ${AI_DASHSCOPE_API_KEY:}
       chat:
         options:
           model: ${AI_MODEL:qwen-max}
