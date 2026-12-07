@@ -103,6 +103,12 @@ chenmanus:
     trust-identity-headers: ${CHENMANUS_TRUST_IDENTITY_HEADERS:false}
     require-identity-headers: ${CHENMANUS_REQUIRE_IDENTITY_HEADERS:false}
     legacy-admin-token: ${CHENMANUS_LEGACY_ADMIN_TOKEN:}
+    # legacy 模式的身份隔离：配置共享口令后，需要身份的接口必须携带 X-Identity-Token，
+    # 且 tenantId/userId 固定为下面两项（请求参数/请求头里的自述值一律忽略）。
+    # 留空 = 保持本机单用户兼容模式，仅建议在只监听回环地址的部署下使用。
+    legacy-identity-token: ${CHENMANUS_LEGACY_IDENTITY_TOKEN:}
+    legacy-tenant-id: ${CHENMANUS_LEGACY_TENANT_ID:default}
+    legacy-user-id: ${CHENMANUS_LEGACY_USER_ID:local}
     oidc:
       issuer-uri: ${CHENMANUS_OIDC_ISSUER_URI:}
       audience: ${CHENMANUS_OIDC_AUDIENCE:}

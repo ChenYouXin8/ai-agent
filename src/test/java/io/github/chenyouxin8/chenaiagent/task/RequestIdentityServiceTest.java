@@ -182,6 +182,59 @@ class RequestIdentityServiceTest {
     }
 
     @Test
+    void legacyIdentityTokenBindsTenantAndUserAndIgnoresSelfDeclaredValues() {
+        RequestIdentityService service = new RequestIdentityService(
+                false, false, "legacy", "", "shared-secret", "tenant-bound", "user-bound");
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-Identity-Token", "shared-secret");
+
+        assertEquals("tenant-bound", service.tenantId(request, "tenant-other"));
+        assertEquals("user-bound", service.userId(request, "user-other"));
+        assertTrue(service.canApprove(request));
+    }
+
+    @Test
+    void legacyIdentityTokenRejectsMissingOrWrongToken() {
+        RequestIdentityService service = new RequestIdentityService(
+                false, false, "legacy", "", "shared-secret", "tenant-bound", "user-bound");
+
+        assertThrows(ResponseStatusException.class,
+                () -> service.tenantId(new MockHttpServletRequest(), "tenant-a"));
+
+        MockHttpServletRequest wrong = new MockHttpServletRequest();
+        wrong.addHeader("X-Identity-Token", "wrong-token");
+        assertThrows(ResponseStatusException.class, () -> service.requireIdentity(wrong));
+        assertFalse(service.canApprove(wrong));
+    }
+
+    @Test
+    void legacyIdentityTokenIsRequiredForApprovalEvenWithoutAdminToken() {
+        RequestIdentityService service = new RequestIdentityService(
+                false, false, "legacy", "", "shared-secret", "tenant-bound", "user-bound");
+        assertFalse(service.canApprove(new MockHttpServletRequest()));
+
+        MockHttpServletRequest trusted = new MockHttpServletRequest();
+        trusted.addHeader("X-Identity-Token", "shared-secret");
+        assertTrue(service.canApprove(trusted));
+    }
+
+    @Test
+    void legacyAdminTokenGuardsApprovalWhenIdentityTokenIsAbsent() {
+        RequestIdentityService service = new RequestIdentityService(false, false, "legacy", "admin-secret");
+        assertFalse(service.canApprove(new MockHttpServletRequest()));
+
+        MockHttpServletRequest trusted = new MockHttpServletRequest();
+        trusted.addHeader("X-Admin-Token", "admin-secret");
+        assertTrue(service.canApprove(trusted));
+    }
+
+    @Test
+    void requireIdentityKeepsLocalLegacyWithoutTokenCompatible() {
+        RequestIdentityService service = new RequestIdentityService(false, false, "legacy", "");
+        assertDoesNotThrow(() -> service.requireIdentity(new MockHttpServletRequest()));
+    }
+
+    @Test
     void oauth2AuditActorUsesVerifiedJwtSubject() {
         RequestIdentityService service = new RequestIdentityService(false, false, "oauth2", "");
         Jwt jwt = Jwt.withTokenValue("token")

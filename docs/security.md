@@ -15,10 +15,10 @@
       │
       │  spring.config.import=optional:file:./.env[.properties]
       ▼
-application-local.yml  →  api-key: ${AI_API_KEY:}
+application-local.yml  →  api-key: ${AI_DASHSCOPE_API_KEY:}
 ```
 
-- `application*.yml` 里只剩 `${AI_API_KEY:}` 占位符，可以安全提交；
+- `application*.yml` 里只剩 `${AI_DASHSCOPE_API_KEY:}` 占位符，可以安全提交；
 - `.env` 不存在时应用照常启动（`optional:`），只是模型调用会失败；
 - 换网关、换模型只改 `.env` 三行，不动代码；
 - `.env.example` 保留完整模板（无真实值）。
@@ -82,6 +82,7 @@ local profile 的 `server.address` 默认 `127.0.0.1`。改造前监听 `0.0.0.0
 | 任意文件写入 | 扩展名白名单 jpg/jpeg/png/bmp/webp |
 | 大文件打爆磁盘 | 单文件 20MB 上限（`spring.servlet.multipart` 同步配置） |
 | 路径穿越读任意文件 | 图片 ID 只接受 32 位十六进制；解析结果必须 `startsWith` 上传目录；回显接口只按 ID 取文件，不接受路径参数 |
+| 未认证写盘 / 任意路径检测 | `/quality/upload`、`/quality/detect`、`/quality/inspect` 走 `RequestIdentityService.requireIdentity`；`/quality/*` 手工传入的 `imagePath` 必须落在 `chenmanus.artifacts.allowed-root`（默认 `./data`）内，复用 `ArtifactAccessService.resolveWithinRoot`，拒绝目录穿越与绝对路径越界 |
 
 ---
 
@@ -123,14 +124,31 @@ writeFile("x.py", <任意代码>)  →  python x.py  →  RCE
 
 ---
 
-## 7. 还没做的（诚实边界）
+## 7. legacy 身份隔离：从「自报家门」到「共享口令 + 部署绑定」
 
-1. **没有用户体系（高）**：legacy 模式是单 Token，所有人共用一个身份；`tenantId / userId` 由请求参数自述，`GET /tasks?tenantId=X&userId=Y` 可枚举他人任务。多租户必须切 oauth2。
+**改造前**：legacy 模式下 `tenantId / userId` 直接取请求参数或 `X-Tenant-Id / X-User-Id` 头，猜中租户即可 `GET /tasks?tenantId=X&userId=Y` 枚举他人任务；`canApprove()` 恒为 true，任何人可替别人审批。
+
+**改造后**（`RequestIdentityService`）：
+
+| 配置 | 身份来源 | 审批 |
+|---|---|---|
+| 配置 `CHENMANUS_LEGACY_IDENTITY_TOKEN` | 请求头 `X-Identity-Token` 必须匹配；租户/用户固定为 `CHENMANUS_LEGACY_TENANT_ID` / `CHENMANUS_LEGACY_USER_ID`，请求里自述的 `tenantId/userId` 一律忽略 | 需携带身份令牌，且只能审批绑定身份名下的任务 |
+| 只配置 `CHENMANUS_LEGACY_ADMIN_TOKEN` | 仍为本机自述身份（仅建议回环部署） | 需携带 `X-Admin-Token`，与 DLQ 管理接口同一口令 |
+| 两者都不配置（默认本机单用户） | 自述身份，保持原行为 | 允许（依赖只监听回环地址） |
+
+`/quality/upload`、`/quality/detect`、`/quality/inspect` 均调用 `requireIdentity()`：oauth2 要求已认证 JWT，legacy 配置口令后要求 `X-Identity-Token`。
+
+**取舍**：没有引入完整用户体系，而是「一个部署 = 一个租户/用户 + 共享口令」。优点是零数据库改动、不破坏本机单用户；代价是同一口令下的客户端仍共享同一身份，真正的多租户隔离必须切 oauth2。共享口令建议由反向代理注入 `X-Identity-Token`，不要把口令下发到浏览器。
+
+---
+
+## 8. 还没做的（诚实边界）
+
+1. **legacy 默认仍是单用户**：不配置 `CHENMANUS_LEGACY_IDENTITY_TOKEN` 时，身份依旧由请求自述，只能靠「只监听回环地址」兜底。多租户必须切 oauth2。
 2. **SSRF 未收敛（高）**：`WebScrapingTool`（Jsoup）与 `ResourceDownloadTool`（HttpUtil）仍可访问任意 URL，包括 `127.0.0.1`、内网与云元数据地址。需要按解析后的 IP 做黑白名单。
 3. **没有速率限制（高）**：单个客户端可以刷爆 LLM 额度、写满磁盘。生产需要网关层限流。
-4. **审批闸门可被放行（中）**：legacy 下 `canApprove()` 恒为 true，任何人可批准任意任务——这道闸门是质检的最后一道人工关口，应与 `CHENMANUS_LEGACY_ADMIN_TOKEN` 绑定。
-5. **没有密钥轮换**：`.env` 换 Key 要重启进程。
-6. **上传文件不查毒**：只校验扩展名与大小，不校验真实文件头（`Content-Type` 可伪造）。
-7. **审计只到任务级**：没有「谁在什么时间调用了哪个接口」的访问日志。
+4. **没有密钥轮换**：`.env` 换 Key 要重启进程。
+5. **上传文件不查毒**：已校验扩展名、大小与文件头魔数（jpg/png/bmp/webp），但不做病毒扫描。
+6. **审计只到任务级**：没有「谁在什么时间调用了哪个接口」的访问日志。
 
 这些条目都写在这里，而不是假装不存在。
